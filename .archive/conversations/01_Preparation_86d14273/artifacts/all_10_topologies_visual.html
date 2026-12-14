@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2">
+    <!-- Top Controls: View Mode + Failover Sim -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-1.5">
+        <button id="modeDetail" class="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Detail Topologi</button>
+        <button id="modeGrid" class="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Grid Semua (10)</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-[var(--muted-foreground)] hidden sm:inline">
+          <span class="inline-block w-2 h-2 rounded-full bg-[var(--chart-1)] mr-1"></span>Switch
+          <span class="inline-block w-2 h-2 rounded-sm bg-[var(--chart-3)] ml-2 mr-1"></span>Host
+        </span>
+        <button id="failToggle" class="px-2.5 py-1 rounded text-xs font-medium border border-[var(--card-border)] cursor-pointer transition-opacity hover:opacity-80">
+          Simulasi Link Putus: OFF
+        </button>
+      </div>
+    </div>
+
+    <!-- 10 Topology Selector Strip -->
+    <div id="selectorBar" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-1"></div>
+
+    <!-- Info Strip -->
+    <div id="infoStrip" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div id="topoTitle" class="font-semibold"></div>
+      <div id="topoMeta" class="text-[var(--muted-foreground)]"></div>
+    </div>
+
+    <!-- Main Detail SVG Canvas -->
+    <div id="detailWrap" class="w-full overflow-x-auto rounded border border-[var(--card-border)] bg-[var(--card)]">
+      <svg id="mainSvg" viewBox="0 0 760 285" class="w-full min-w-[560px] sm:min-w-0 h-[275px] block"></svg>
+    </div>
+
+    <!-- Grid All 10 View -->
+    <div id="gridWrap" class="hidden grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
+  </div>
+
+  <script>
+    const TOPOS = [
+      {
+        id: 1, short: "1. NSFNET", cat: "Rec #1", badgeColor: "var(--success)",
+        title: "1. NSFNET Backbone — İpek et al. (arXiv:2409.10512)",
+        meta: "14 Switch • 21 Link • Mininet + iperf3 + ping",
+        failEdge: 7,
+        backupPath: [0, 1, 7, 10, 9],
+        nodes: [
+          { s: "s1", l: "Seattle (0)", x: 85, y: 135 },
+          { s: "s2", l: "Palo Alto (1)", x: 145, y: 70 },
+          { s: "s3", l: "San Diego (2)", x: 145, y: 200 },
+          { s: "s4", l: "Salt Lake (3)", x: 215, y: 135 },
+          { s: "s5", l: "Boulder (4)", x: 290, y: 165 },
+          { s: "s6", l: "Houston (5)", x: 270, y: 245 },
+          { s: "s7", l: "Lincoln (6)", x: 375, y: 135 },
+          { s: "s8", l: "Champaign (7)", x: 455, y: 120 },
+          { s: "s9", l: "Ann Arbor (8)", x: 525, y: 65 },
+          { s: "s10", l: "Pittsburgh (9)", x: 670, y: 120 },
+          { s: "s11", l: "Ithaca (10)", x: 535, y: 130 },
+          { s: "s12", l: "Princeton (11)", x: 605, y: 62 },
+          { s: "s13", l: "College Pk (12)", x: 620, y: 200 },
+          { s: "s14", l: "Atlanta (13)", x: 515, y: 248 }
+        ],
+        edges: [
+          [0,1],[0,2],[0,3],[1,2],[1,7],[2,5],[3,4],[3,8],
+          [4,5],[4,6],[5,12],[5,13],[6,7],[7,10],[8,9],[8,11],
+          [9,10],[9,12],[10,11],[10,13],[11,12]
+        ],
+        hosts: [
+          { id: "h1", attach: 0, dx: -48, dy: 0 },
+          { id: "h2", attach: 9, dx: 48, dy: 0 }
+        ]
+      },
+      {
+        id: 2, short: "2. Ring (Ryu)", cat: "Rec #2", badgeColor: "var(--success)",
+        title: "2. Topologi Ring 10-Switch (Varian Terbaik) — Ramdhani et al. (J. FUSE 2021)",
+        meta: "10 Switch • 10 Link • Mininet + Ryu + 4 Metrik QoS",
+        failEdge: 0,
+        backupPath: [0, 9, 8, 7, 6, 5],
+        nodes: (() => {
+          const arr = [];
+          for (let i = 0; i < 10; i++) {
+            const ang = (-Math.PI / 2) + (i * 2 * Math.PI / 10);
+            arr.push({
+              s: `s${i+1}`,
+              l: `Switch ${i+1}`,
+              x: Math.round(380 + 185 * Math.cos(ang)),
+              y: Math.round(145 + 95 * Math.sin(ang))
+            });
+          }
+          return arr;
+        })(),
+        edges: [
+          [0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0]
+        ],
+        hosts: [
+          { id: "h1", attach: 0, dx: -68, dy: -8 },
+          { id: "h2", attach: 1, dx: 68, dy: 0 },
+          { id: "h11", attach: 5, dx: 68, dy: 8 },
+          { id: "h19", attach: 9, dx: -68, dy: 0 }
+        ]
+      },
+      {
+        id: 3, short: "3. Tree (3,3)", cat: "Rec #3", badgeColor: "var(--success)",
+        title: "3. Topologi Tree (depth=3, fanout=3) — Hui et al. (JARD 2025)",
+        meta: "13 Switch • 12 Link (+1 opsi link cadangan) • Mininet + Ryu",
+        failEdge: 0,
+        backupPath: [0, 2, 1],
+        extraBackupEdge: [1, 2],
+        nodes: [
+          { s: "s1", l: "Root", x: 380, y: 38 },
+          { s: "s2", l: "Agg-1", x: 145, y: 112 },
+          { s: "s3", l: "Agg-2", x: 380, y: 112 },
+          { s: "s4", l: "Agg-3", x: 615, y: 112 },
+          { s: "s5", l: "Edge-1", x: 65, y: 196 },
+          { s: "s6", l: "Edge-2", x: 145, y: 196 },
+          { s: "s7", l: "Edge-3", x: 225, y: 196 },
+          { s: "s8", l: "Edge-4", x: 300, y: 196 },
+          { s: "s9", l: "Edge-5", x: 380, y: 196 },
+          { s: "s10", l: "Edge-6", x: 460, y: 196 },
+          { s: "s11", l: "Edge-7", x: 535, y: 196 },
+          { s: "s12", l: "Edge-8", x: 615, y: 196 },
+          { s: "s13", l: "Edge-9", x: 695, y: 196 }
+        ],
+        edges: [
+          [0,1],[0,2],[0,3],
+          [1,4],[1,5],[1,6],
+          [2,7],[2,8],[2,9],
+          [3,10],[3,11],[3,12]
+        ],
+        hosts: [
+          { id: "h1", attach: 4, dx: 0, dy: 52 },
+          { id: "h27", attach: 12, dx: 0, dy: 52 }
+        ]
+      },
+      {
+        id: 4, short: "4. Leaf-Spine", cat: "Alt #1", badgeColor: "var(--chart-1)",
+        title: "4. Leaf-Spine Data Center (5 Spine × 3 Leaf) — Sultan et al. (arXiv:2009.08492)",
+        meta: "8 Switch • 15 Link • Full Bipartite Mesh (2 Hop East-West)",
+        failEdge: 0,
+        backupPath: [5, 1, 7],
+        nodes: [
+          { s: "s1", l: "Spine-1", x: 120, y: 55 },
+          { s: "s2", l: "Spine-2", x: 250, y: 55 },
+          { s: "s3", l: "Spine-3", x: 380, y: 55 },
+          { s: "s4", l: "Spine-4", x: 510, y: 55 },
+          { s: "s5", l: "Spine-5", x: 640, y: 55 },
+          { s: "s6", l: "Leaf-1", x: 185, y: 185 },
+          { s: "s7", l: "Leaf-2", x: 380, y: 185 },
+          { s: "s8", l: "Leaf-3", x: 575, y: 185 }
+        ],
+        edges: [
+          [0,5],[0,6],[0,7],
+          [1,5],[1,6],[1,7],
+          [2,5],[2,6],[2,7],
+          [3,5],[3,6],[3,7],
+          [4,5],[4,6],[4,7]
+        ],
+        hosts: [
+          { id: "h1", attach: 5, dx: 0, dy: 56 },
+          { id: "h2", attach: 6, dx: 0, dy: 56 },
+          { id: "h3", attach: 7, dx: 0, dy: 56 }
+        ]
+      },
+      {
+        id: 5, short: "5. Scalable E", cat: "Alt #2", badgeColor: "var(--chart-1)",
+        title: "5. Scalable Topology E (L3 + L2) — Jayawardena et al. (arXiv:2504.12770)",
+        meta: "7 Switch • 8 Link • 8 Host • Mininet + Ryu vs POX",
+        failEdge: 0,
+        backupPath: [3, 0, 4, 1, 5, 2],
+        nodes: [
+          { s: "s1", l: "L3-Core 1", x: 190, y: 65 },
+          { s: "s2", l: "L3-Core 2", x: 380, y: 65 },
+          { s: "s3", l: "L3-Core 3", x: 570, y: 65 },
+          { s: "s4", l: "L2-Sw 4", x: 115, y: 175 },
+          { s: "s5", l: "L2-Sw 5", x: 290, y: 175 },
+          { s: "s6", l: "L2-Sw 6", x: 470, y: 175 },
+          { s: "s7", l: "L2-Sw 7", x: 645, y: 175 }
+        ],
+        edges: [
+          [0,1],[1,2],[0,3],[0,4],[1,4],[1,5],[2,5],[2,6]
+        ],
+        hosts: [
+          { id: "h1", attach: 3, dx: -26, dy: 58 },
+          { id: "h2", attach: 3, dx: 26, dy: 58 },
+          { id: "h3", attach: 4, dx: -26, dy: 58 },
+          { id: "h4", attach: 4, dx: 26, dy: 58 },
+          { id: "h5", attach: 5, dx: -26, dy: 58 },
+          { id: "h6", attach: 5, dx: 26, dy: 58 },
+          { id: "h7", attach: 6, dx: -26, dy: 58 },
+          { id: "h8", attach: 6, dx: 26, dy: 58 }
+        ]
+      },
+      {
+        id: 6, short: "6. SMKN 3", cat: "Alt #3", badgeColor: "var(--chart-1)",
+        title: "6. Adaptasi 3-Layer Sekolah SMKN 3 Bangkalan — Tahir et al. (Edutic 2022)",
+        meta: "6 Switch (Core/Dist/Access) • 7 Link • Ekspansi Denah Sekolah ke ≥5 Switch",
+        failEdge: 2,
+        backupPath: [1, 0, 2],
+        nodes: [
+          { s: "s1", l: "Core-School", x: 380, y: 52 },
+          { s: "s2", l: "Dist-Lab", x: 225, y: 130 },
+          { s: "s3", l: "Dist-Kantor", x: 535, y: 130 },
+          { s: "s4", l: "Acc-RPL/TKJ", x: 140, y: 215 },
+          { s: "s5", l: "Acc-Lab 2/3", x: 380, y: 215 },
+          { s: "s6", l: "Acc-Guru/TU", x: 620, y: 215 }
+        ],
+        edges: [
+          [0,1],[0,2],[1,2],[1,3],[1,4],[2,4],[2,5]
+        ],
+        hosts: [
+          { id: "h1", attach: 3, dx: -68, dy: 0 },
+          { id: "h2", attach: 4, dx: 0, dy: 46 },
+          { id: "h3", attach: 5, dx: 68, dy: 0 }
+        ]
+      },
+      {
+        id: 7, short: "7. Tree (4,2)", cat: "Alt #4", badgeColor: "var(--chart-1)",
+        title: "7. Topologi Tree (depth=4, fanout=2) — Pratama & Bakkara (Sisfokom 2021)",
+        meta: "15 Switch (s1..s15) • 14 Link (+1 opsi cadangan) • 16 Host",
+        failEdge: 0,
+        backupPath: [0, 2, 1],
+        extraBackupEdge: [1, 2],
+        nodes: [
+          { s: "s1", l: "Root", x: 380, y: 32 },
+          { s: "s2", l: "L2-1", x: 205, y: 88 },
+          { s: "s3", l: "L2-2", x: 555, y: 88 },
+          { s: "s4", l: "L3-1", x: 120, y: 146 },
+          { s: "s5", l: "L3-2", x: 290, y: 146 },
+          { s: "s6", l: "L3-3", x: 470, y: 146 },
+          { s: "s7", l: "L3-4", x: 640, y: 146 },
+          { s: "s8", l: "E1", x: 68, y: 208 },
+          { s: "s9", l: "E2", x: 152, y: 208 },
+          { s: "s10", l: "E3", x: 242, y: 208 },
+          { s: "s11", l: "E4", x: 328, y: 208 },
+          { s: "s12", l: "E5", x: 432, y: 208 },
+          { s: "s13", l: "E6", x: 518, y: 208 },
+          { s: "s14", l: "E7", x: 608, y: 208 },
+          { s: "s15", l: "E8", x: 692, y: 208 }
+        ],
+        edges: [
+          [0,1],[0,2],
+          [1,3],[1,4],[2,5],[2,6],
+          [3,7],[3,8],[4,9],[4,10],[5,11],[5,12],[6,13],[6,14]
+        ],
+        hosts: [
+          { id: "h1", attach: 7, dx: 0, dy: 48 },
+          { id: "h16", attach: 14, dx: 0, dy: 48 }
+        ]
+      },
+      {
+        id: 8, short: "8. Edge QoS", cat: "Alt #5", badgeColor: "var(--chart-1)",
+        title: "8. Multi-Tenant Edge-Cloud Network — Shahriar et al. (arXiv:2403.15975)",
+        meta: "7 Switch (RC + 3 Edge Cloud + 3 BS/GS) • 10 Link • Dynamic QoS",
+        failEdge: 3,
+        backupPath: [1, 0, 2],
+        nodes: [
+          { s: "s1", l: "Region Cloud", x: 380, y: 45 },
+          { s: "s2", l: "Edge Cloud 1", x: 165, y: 125 },
+          { s: "s3", l: "Edge Cloud 2", x: 380, y: 125 },
+          { s: "s4", l: "Edge Cloud 3", x: 595, y: 125 },
+          { s: "s5", l: "Base Stn 1", x: 165, y: 215 },
+          { s: "s6", l: "Base Stn 2", x: 380, y: 215 },
+          { s: "s7", l: "Ground Stn", x: 595, y: 215 }
+        ],
+        edges: [
+          [0,1],[0,2],[0,3],[1,2],[2,3],[1,4],[2,4],[2,5],[3,5],[3,6]
+        ],
+        hosts: [
+          { id: "f1*", attach: 4, dx: -68, dy: 0 },
+          { id: "f2", attach: 5, dx: 0, dy: 46 },
+          { id: "f3", attach: 6, dx: 68, dy: 0 }
+        ]
+      },
+      {
+        id: 9, short: "9. Fat-Tree", cat: "Bonus #1", badgeColor: "var(--warning)",
+        title: "9. Fat-Tree Data Center (k = 4) — Fawzi & Din (Edelweiss 2024)",
+        meta: "20 Switch (Core 01..04, Agg S9..S16, Edge S1..S8) • 32 Link • 16 Host",
+        failEdge: 0,
+        backupPath: [12, 4, 1, 8, 16],
+        nodes: [
+          { s: "c1", l: "Core-01", x: 170, y: 38 },
+          { s: "c2", l: "Core-02", x: 310, y: 38 },
+          { s: "c3", l: "Core-03", x: 450, y: 38 },
+          { s: "c4", l: "Core-04", x: 590, y: 38 },
+          { s: "s9", l: "Pod0-A1", x: 80, y: 118 },
+          { s: "s10", l: "Pod0-A2", x: 155, y: 118 },
+          { s: "s11", l: "Pod1-A1", x: 255, y: 118 },
+          { s: "s12", l: "Pod1-A2", x: 330, y: 118 },
+          { s: "s13", l: "Pod2-A1", x: 430, y: 118 },
+          { s: "s14", l: "Pod2-A2", x: 505, y: 118 },
+          { s: "s15", l: "Pod3-A1", x: 605, y: 118 },
+          { s: "s16", l: "Pod3-A2", x: 680, y: 118 },
+          { s: "s1", l: "Pod0-E1", x: 80, y: 200 },
+          { s: "s2", l: "Pod0-E2", x: 155, y: 200 },
+          { s: "s3", l: "Pod1-E1", x: 255, y: 200 },
+          { s: "s4", l: "Pod1-E2", x: 330, y: 200 },
+          { s: "s5", l: "Pod2-E1", x: 430, y: 200 },
+          { s: "s6", l: "Pod2-E2", x: 505, y: 200 },
+          { s: "s7", l: "Pod3-E1", x: 605, y: 200 },
+          { s: "s8", l: "Pod3-E2", x: 680, y: 200 }
+        ],
+        edges: [
+          [0,4],[1,4],[2,5],[3,5],
+          [0,6],[1,6],[2,7],[3,7],
+          [0,8],[1,8],[2,9],[3,9],
+          [0,10],[1,10],[2,11],[3,11],
+          [4,12],[4,13],[5,12],[5,13],
+          [6,14],[6,15],[7,14],[7,15],
+          [8,16],[8,17],[9,16],[9,17],
+          [10,18],[10,19],[11,18],[11,19]
+        ],
+        hosts: [
+          { id: "h1", attach: 12, dx: 0, dy: 54 },
+          { id: "h16", attach: 19, dx: 0, dy: 54 }
+        ]
+      },
+      {
+        id: 10, short: "10. IdREN", cat: "Bonus #2", badgeColor: "var(--warning)",
+        title: "10. IdREN Backbone Indonesia — Lahusen et al. (IJID 2019)",
+        meta: "7 Switch (5 Border Kampus + 2 Regional) • 11 Link • Replikasi Mininet + Ryu",
+        failEdge: 2,
+        backupPath: [1, 3, 2],
+        nodes: [
+          { s: "s1", l: "UI (Depok)", x: 110, y: 78 },
+          { s: "s2", l: "ITB (Bdg)", x: 185, y: 180 },
+          { s: "s3", l: "UNDIP (Smg)", x: 335, y: 78 },
+          { s: "s4", l: "UGM (Jogja)", x: 345, y: 192 },
+          { s: "s5", l: "ITS (Sby)", x: 505, y: 95 },
+          { s: "s6", l: "UB (Malang)", x: 505, y: 210 },
+          { s: "s7", l: "UNHAS (Mks)", x: 655, y: 120 }
+        ],
+        edges: [
+          [0,1],[0,2],[1,2],[1,3],[2,3],[2,4],[3,4],[3,5],[4,5],[4,6],[5,6]
+        ],
+        hosts: [
+          { id: "h1", attach: 1, dx: -70, dy: 0 },
+          { id: "h2", attach: 5, dx: 70, dy: 0 }
+        ]
+      }
+    ];
+
+    let activeId = 1;
+    let viewMode = "detail";
+    let showFail = false;
+
+    const selectorBar = document.getElementById("selectorBar");
+    const infoStrip = document.getElementById("infoStrip");
+    const detailWrap = document.getElementById("detailWrap");
+    const gridWrap = document.getElementById("gridWrap");
+    const mainSvg = document.getElementById("mainSvg");
+    const topoTitle = document.getElementById("topoTitle");
+    const topoMeta = document.getElementById("topoMeta");
+    const modeDetailBtn = document.getElementById("modeDetail");
+    const modeGridBtn = document.getElementById("modeGrid");
+    const failToggleBtn = document.getElementById("failToggle");
+
+    function buildTopoSvgMarkup(topo, isMini) {
+      let html = "";
+      const nodeR = isMini ? 8 : (topo.nodes.length >= 15 ? 11 : 13);
+      const fontSizeSwitch = isMini ? "6.5" : (topo.nodes.length >= 15 ? "8.5" : "9.5");
+      const fontSizeLabel = isMini ? "0" : (topo.nodes.length >= 15 ? "8" : "9");
+
+      const backupSet = new Set();
+      if (showFail && topo.backupPath && topo.backupPath.length > 1) {
+        for (let i = 0; i < topo.backupPath.length - 1; i++) {
+          const a = topo.backupPath[i], b = topo.backupPath[i + 1];
+          backupSet.add(`${Math.min(a,b)}-${Math.max(a,b)}`);
+        }
+      }
+
+      topo.edges.forEach(([u, v], idx) => {
+        const n1 = topo.nodes[u], n2 = topo.nodes[v];
+        const key = `${Math.min(u,v)}-${Math.max(u,v)}`;
+        const isFailed = showFail && idx === topo.failEdge;
+        const isBackup = showFail && !isFailed && backupSet.has(key);
+
+        let stroke = "var(--muted-foreground)";
+        let width = isMini ? "1.3" : "1.7";
+        let opacity = "0.52";
+        let dash = "";
+
+        if (isFailed) {
+          stroke = "var(--error)";
+          width = isMini ? "2" : "2.5";
+          opacity = "1";
+          dash = 'stroke-dasharray="5,4"';
+        } else if (isBackup) {
+          stroke = "var(--success)";
+          width = isMini ? "2" : "2.6";
+          opacity = "0.95";
+        }
+
+        html += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" ${dash} />`;
+
+        if (isFailed && !isMini) {
+          const mx = (n1.x + n2.x) / 2, my = (n1.y + n2.y) / 2;
+          html += `<circle cx="${mx}" cy="${my}" r="8" fill="var(--error)" />`;
+          html += `<text x="${mx}" y="${my + 3.5}" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">✕</text>`;
+        }
+      });
+
+      // Draw optional backup cross-link for Tree topologies when Failover sim is ON
+      if (showFail && topo.extraBackupEdge) {
+        const [u, v] = topo.extraBackupEdge;
+        const n1 = topo.nodes[u], n2 = topo.nodes[v];
+        html += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="var(--success)" stroke-width="${isMini ? 2 : 2.5}" stroke-dasharray="4,3" />`;
+      }
+
+      if (!isMini && topo.hosts) {
+        topo.hosts.forEach(h => {
+          const s = topo.nodes[h.attach];
+          const hx = s.x + h.dx, hy = s.y + h.dy;
+          html += `<line x1="${s.x}" y1="${s.y}" x2="${hx}" y2="${hy}" stroke="var(--chart-3)" stroke-width="1.5" stroke-dasharray="3,2" />`;
+          html += `<rect x="${hx - 16}" y="${hy - 10}" width="32" height="20" rx="4" fill="var(--chart-3)" fill-opacity="0.2" stroke="var(--chart-3)" stroke-width="1.4" />`;
+          html += `<text x="${hx}" y="${hy + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">${h.id}</text>`;
+        });
+      }
+
+      topo.nodes.forEach(n => {
+        html += `<circle cx="${n.x}" cy="${n.y}" r="${nodeR}" fill="var(--card)" stroke="var(--chart-1)" stroke-width="${isMini ? 1.6 : 2.1}" />`;
+        html += `<text x="${n.x}" y="${n.y + (isMini ? 2.5 : 3.2)}" text-anchor="middle" font-size="${fontSizeSwitch}" font-weight="700" fill="var(--foreground)">${n.s}</text>`;
+        if (!isMini) {
+          html += `<text x="${n.x}" y="${n.y + nodeR + 11}" text-anchor="middle" font-size="${fontSizeLabel}" fill="var(--muted-foreground)">${n.l}</text>`;
+        }
+      });
+
+      return html;
+    }
+
+    function render() {
+      modeDetailBtn.style.backgroundColor = viewMode === "detail" ? "var(--primary)" : "transparent";
+      modeDetailBtn.style.color = viewMode === "detail" ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      modeDetailBtn.style.border = viewMode === "detail" ? "1px solid var(--primary)" : "1px solid var(--card-border)";
+
+      modeGridBtn.style.backgroundColor = viewMode === "grid" ? "var(--primary)" : "transparent";
+      modeGridBtn.style.color = viewMode === "grid" ? "var(--primary-foreground)" : "var(--muted-foreground)";
+      modeGridBtn.style.border = viewMode === "grid" ? "1px solid var(--primary)" : "1px solid var(--card-border)";
+
+      failToggleBtn.textContent = showFail ? "Simulasi Link Putus: ON" : "Simulasi Link Putus: OFF";
+      failToggleBtn.style.backgroundColor = showFail ? "var(--error)" : "transparent";
+      failToggleBtn.style.color = showFail ? "#ffffff" : "var(--foreground)";
+
+      if (viewMode === "detail") {
+        selectorBar.classList.remove("hidden");
+        infoStrip.classList.remove("hidden");
+        detailWrap.classList.remove("hidden");
+        gridWrap.classList.add("hidden");
+
+        selectorBar.innerHTML = TOPOS.map(t => {
+          const active = t.id === activeId;
+          return `<button data-id="${t.id}" class="sel-btn shrink-0 px-2 py-1 rounded text-xs font-medium cursor-pointer transition-colors"
+            style="background-color:${active ? 'var(--primary)' : 'transparent'};color:${active ? 'var(--primary-foreground)' : 'var(--muted-foreground)'};border:1px solid ${active ? 'var(--primary)' : 'var(--card-border)'};">${t.short}</button>`;
+        }).join("");
+
+        const cur = TOPOS.find(t => t.id === activeId);
+        topoTitle.innerHTML = `<span class="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded mr-1.5" style="border:1px solid ${cur.badgeColor};color:${cur.badgeColor};">${cur.cat}</span>${cur.title}`;
+        topoMeta.textContent = cur.meta;
+        mainSvg.innerHTML = buildTopoSvgMarkup(cur, false);
+      } else {
+        selectorBar.classList.add("hidden");
+        infoStrip.classList.add("hidden");
+        detailWrap.classList.add("hidden");
+        gridWrap.classList.remove("hidden");
+
+        gridWrap.innerHTML = TOPOS.map(t => `
+          <button data-id="${t.id}" class="grid-card text-left rounded border border-[var(--card-border)] bg-[var(--card)] p-1.5 hover:border-[var(--primary)] transition-colors cursor-pointer">
+            <div class="flex items-center justify-between gap-1 mb-0.5">
+              <span class="text-[11px] font-semibold truncate">${t.short}</span>
+              <span class="text-[10px] font-mono px-1 rounded shrink-0" style="border:1px solid ${t.badgeColor};color:${t.badgeColor};">${t.cat}</span>
+            </div>
+            <svg viewBox="0 0 760 285" class="w-full h-[64px] block">${buildTopoSvgMarkup(t, true)}</svg>
+            <div class="text-[11px] text-[var(--muted-foreground)] truncate mt-0.5">${t.nodes.length}S / ${t.edges.length}L</div>
+          </button>
+        `).join("");
+      }
+    }
+
+    modeDetailBtn.addEventListener("click", () => { viewMode = "detail"; render(); });
+    modeGridBtn.addEventListener("click", () => { viewMode = "grid"; render(); });
+    failToggleBtn.addEventListener("click", () => { showFail = !showFail; render(); });
+
+    selectorBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".sel-btn");
+      if (!btn) return;
+      activeId = Number(btn.dataset.id);
+      render();
+    });
+
+    gridWrap.addEventListener("click", (e) => {
+      const card = e.target.closest(".grid-card");
+      if (!card) return;
+      activeId = Number(card.dataset.id);
+      viewMode = "detail";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

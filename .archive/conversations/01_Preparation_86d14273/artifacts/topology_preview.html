@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Header Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-1.5" id="tabs">
+        <button data-topo="abilene" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">
+          Opsi A: Abilene (11S / 14L)
+        </button>
+        <button data-topo="nsfnet" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">
+          Opsi B: NSFNET (14S / 21L)
+        </button>
+        <button data-topo="compact" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">
+          Opsi C: Ringkas (6S / 8L)
+        </button>
+      </div>
+      <button id="failBtn" class="px-2.5 py-1 rounded text-xs font-medium border border-[var(--card-border)] hover:opacity-80 transition-opacity cursor-pointer">
+        Simulasi Link Putus: OFF
+      </button>
+    </div>
+
+    <!-- Stats Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <div id="topoDesc"></div>
+      <div class="flex items-center gap-3 shrink-0">
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--chart-1)]"></span> Switch (OVS)</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--chart-3)]"></span> Host (h1/h2)</span>
+      </div>
+    </div>
+
+    <!-- SVG Canvas -->
+    <div class="w-full rounded border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+      <svg id="topoSvg" viewBox="0 0 720 300" class="w-full h-[290px] block"></svg>
+    </div>
+  </div>
+
+  <script>
+    const TOPOS = {
+      abilene: {
+        desc: "Abilene (Internet Topology Zoo / SNDlib) — 11 Switch, 14 Link • Cocok untuk uji Link Failure & Shortest-Path",
+        failEdge: 7, // Kansas City - Chicago
+        nodes: [
+          { id: "s1", label: "Seattle", x: 75, y: 60 },
+          { id: "s2", label: "Sunnyvale", x: 65, y: 155 },
+          { id: "s3", label: "Los Angeles", x: 115, y: 225 },
+          { id: "s4", label: "Denver", x: 225, y: 135 },
+          { id: "s5", label: "Kansas City", x: 345, y: 145 },
+          { id: "s6", label: "Houston", x: 325, y: 245 },
+          { id: "s7", label: "Atlanta", x: 485, y: 215 },
+          { id: "s8", label: "Indianapolis", x: 475, y: 130 },
+          { id: "s9", label: "Chicago", x: 465, y: 70 },
+          { id: "s10", label: "Washington", x: 615, y: 145 },
+          { id: "s11", label: "New York", x: 645, y: 75 }
+        ],
+        edges: [
+          [0,1],[0,3],[1,2],[1,3],[2,5],[3,4],[4,5],
+          [4,8],[5,6],[6,7],[6,9],[7,8],[8,10],[9,10]
+        ],
+        hosts: [
+          { id: "h1", label: "h1 (Client)", attach: 0, dx: 0, dy: -36 },
+          { id: "h2", label: "h2 (Server)", attach: 10, dx: 0, dy: -36 }
+        ]
+      },
+      nsfnet: {
+        desc: "NSFNET Backbone (1991) — 14 Switch, 21 Link • Referensi klasik paper QoS SDN (arXiv:2409.11732)",
+        failEdge: 11, // Champaign - Pittsburgh
+        nodes: [
+          { id: "s1", label: "Seattle", x: 70, y: 55 },
+          { id: "s2", label: "Palo Alto", x: 60, y: 145 },
+          { id: "s3", label: "San Diego", x: 105, y: 235 },
+          { id: "s4", label: "Salt Lake", x: 175, y: 120 },
+          { id: "s5", label: "Boulder", x: 255, y: 155 },
+          { id: "s6", label: "Houston", x: 295, y: 245 },
+          { id: "s7", label: "Lincoln", x: 350, y: 125 },
+          { id: "s8", label: "Champaign", x: 430, y: 145 },
+          { id: "s9", label: "Ann Arbor", x: 470, y: 70 },
+          { id: "s10", label: "Pittsburgh", x: 545, y: 125 },
+          { id: "s11", label: "Atlanta", x: 495, y: 230 },
+          { id: "s12", label: "Ithaca", x: 615, y: 65 },
+          { id: "s13", label: "Princeton", x: 655, y: 135 },
+          { id: "s14", label: "College Park", x: 610, y: 205 }
+        ],
+        edges: [
+          [0,1],[0,3],[0,7],[1,2],[1,3],[2,5],[3,4],
+          [4,6],[4,5],[5,10],[6,7],[7,8],[7,10],[8,9],
+          [8,11],[9,10],[9,11],[9,13],[10,13],[11,12],[12,13]
+        ],
+        hosts: [
+          { id: "h1", label: "h1 (Client)", attach: 1, dx: 0, dy: -36 },
+          { id: "h2", label: "h2 (Server)", attach: 12, dx: 0, dy: -36 }
+        ]
+      },
+      compact: {
+        desc: "Contoh Topologi Ringkas (6 Switch, 8 Link) — Sangat ringan untuk VM RAM 2–4 GB & tetap redundan",
+        failEdge: 3, // s2 - s4
+        nodes: [
+          { id: "s1", label: "Core-1", x: 140, y: 150 },
+          { id: "s2", label: "Agg-1", x: 290, y: 75 },
+          { id: "s3", label: "Agg-2", x: 290, y: 225 },
+          { id: "s4", label: "Agg-3", x: 440, y: 75 },
+          { id: "s5", label: "Agg-4", x: 440, y: 225 },
+          { id: "s6", label: "Core-2", x: 580, y: 150 }
+        ],
+        edges: [
+          [0,1],[0,2],[1,2],[1,3],[2,4],[3,4],[3,5],[4,5]
+        ],
+        hosts: [
+          { id: "h1", label: "h1 (Client)", attach: 0, dx: -70, dy: 0 },
+          { id: "h2", label: "h2 (Server)", attach: 5, dx: 70, dy: 0 }
+        ]
+      }
+    };
+
+    let current = "abilene";
+    let showFail = false;
+
+    const svg = document.getElementById("topoSvg");
+    const descEl = document.getElementById("topoDesc");
+    const failBtn = document.getElementById("failBtn");
+
+    function render() {
+      const data = TOPOS[current];
+      descEl.textContent = data.desc;
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.topo === current;
+        btn.style.backgroundColor = active ? "var(--primary)" : "transparent";
+        btn.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+        btn.style.border = active ? "1px solid var(--primary)" : "1px solid var(--card-border)";
+      });
+
+      failBtn.textContent = showFail ? "Simulasi Link Putus: ON" : "Simulasi Link Putus: OFF";
+      failBtn.style.backgroundColor = showFail ? "var(--error)" : "transparent";
+      failBtn.style.color = showFail ? "#ffffff" : "var(--foreground)";
+
+      let html = "";
+
+      // Draw switch-to-switch edges
+      data.edges.forEach(([u, v], idx) => {
+        const n1 = data.nodes[u], n2 = data.nodes[v];
+        const isFailed = showFail && idx === data.failEdge;
+        const stroke = isFailed ? "var(--error)" : "var(--muted-foreground)";
+        const dash = isFailed ? 'stroke-dasharray="5,5"' : "";
+        const width = isFailed ? "2.5" : "1.8";
+        const opacity = isFailed ? "1" : "0.55";
+        html += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" ${dash} />`;
+        if (isFailed) {
+          const mx = (n1.x + n2.x) / 2, my = (n1.y + n2.y) / 2;
+          html += `<circle cx="${mx}" cy="${my}" r="8" fill="var(--error)" />`;
+          html += `<text x="${mx}" y="${my + 3.5}" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">✕</text>`;
+        }
+      });
+
+      // Draw hosts and host links
+      data.hosts.forEach(h => {
+        const s = data.nodes[h.attach];
+        const hx = s.x + h.dx, hy = s.y + h.dy;
+        html += `<line x1="${s.x}" y1="${s.y}" x2="${hx}" y2="${hy}" stroke="var(--chart-3)" stroke-width="1.6" stroke-dasharray="3,2" />`;
+        html += `<rect x="${hx - 28}" y="${hy - 11}" width="56" height="22" rx="4" fill="var(--chart-3)" fill-opacity="0.2" stroke="var(--chart-3)" stroke-width="1.5" />`;
+        html += `<text x="${hx}" y="${hy + 3.5}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground)">${h.label}</text>`;
+      });
+
+      // Draw switches
+      data.nodes.forEach(n => {
+        html += `<circle cx="${n.x}" cy="${n.y}" r="14" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2.2" />`;
+        html += `<text x="${n.x}" y="${n.y + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">${n.id}</text>`;
+        html += `<text x="${n.x}" y="${n.y + 26}" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">${n.label}</text>`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      current = btn.dataset.topo;
+      render();
+    });
+
+    failBtn.addEventListener("click", () => {
+      showFail = !showFail;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

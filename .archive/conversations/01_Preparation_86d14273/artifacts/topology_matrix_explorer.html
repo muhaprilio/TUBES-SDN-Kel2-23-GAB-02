@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5">
+    <!-- Filter Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex flex-wrap items-center gap-1.5" id="filters">
+        <button data-cat="all" class="flt-btn px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Semua (10)</button>
+        <button data-cat="recommended" class="flt-btn px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Recommended (3)</button>
+        <button data-cat="alternative" class="flt-btn px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Alternative (5)</button>
+        <button data-cat="bonus" class="flt-btn px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors">Bonus / Niche (2)</button>
+      </div>
+      <span class="text-xs text-[var(--muted-foreground)]">Klik opsi untuk detail</span>
+    </div>
+
+    <!-- Main Split Layout -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+      <!-- Left List -->
+      <div id="listPane" class="md:col-span-5 max-h-[345px] overflow-y-auto space-y-1.5 pr-1"></div>
+
+      <!-- Right Detail Card -->
+      <div id="detailPane" class="md:col-span-7 rounded border border-[var(--card-border)] bg-[var(--card)] p-3 flex flex-col justify-between space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = [
+      {
+        id: 1, name: "NSFNET (İpek et al., 2024)", cat: "recommended", tag: "Recommended #1",
+        domain: "WAN Riset (All-in-One arXiv)", scale: "14 Switch / 21 Link", score: "9.4/10",
+        vm: 78, paper: 98, unique: 40,
+        source: "arXiv:2409.10512 (Topologi + Mininet + iperf3/ping + RTT/BW/Loss)",
+        pros: "Paper all-in-one terlengkap: diagram Mininet jelas, 3 rute multi-hop, angka low vs high traffic lengkap.",
+        cons: "Risiko bentrok tinggi (populer); paper asli memakai Floodlight & tidak mengukur Jitter (perlu tambah iperf3 -u).",
+        summary: "Plan A paling lengkap secara visual & skenario WAN jika berhasil didaftarkan lebih dulu."
+      },
+      {
+        id: 2, name: "5 Topologi Ryu (Ramdhani, 2021)", cat: "recommended", tag: "Recommended #2",
+        domain: "Multi-Topologi SDN (Jurnal FUSE)", scale: "10 Switch / 20 Host (Ring/Tree)", score: "9.1/10",
+        vm: 92, paper: 90, unique: 85,
+        source: "DOI: 10.52434/jft.v1i2.1517 (Mininet + Ryu + 4 Metrik QoS)",
+        pros: "100% sinkron stack (Mininet + Ryu + Delay, Jitter, Throughput, Packet Loss TCP/UDP) & berbahasa Indonesia; Ring terbaik.",
+        cons: "Varian Fullmesh di paper hanya 4 switch (<5), sehingga wajib memilih varian Ring (10S), Tree (10S), atau Star (10S).",
+        summary: "Plan B paling praktis untuk langsung dieksekusi dengan Ryu + 4 metrik QoS tanpa konversi controller."
+      },
+      {
+        id: 3, name: "Diverse Topologies (Hui et al., 2025)", cat: "recommended", tag: "Recommended #3",
+        domain: "Tree (3,3) / Linear (JARD 2025)", scale: "13 Switch (Tree) / 9S (Linear)", score: "8.9/10",
+        vm: 90, paper: 91, unique: 95,
+        source: "DOI: 10.37934/ard.132.1.103114 (Mininet + Ryu/ODL/FL + QoS)",
+        pros: "Publikasi sangat baru (2025), membandingkan Ryu vs ODL/FL pada Mininet untuk RTT, Throughput, Jitter, PDR.",
+        cons: "Topologi Tree/Linear murni butuh tambahan link cadangan atau variasi cabang untuk uji Link Failure.",
+        summary: "Referensi mutakhir (2025) & anti-bentrok untuk evaluasi Ryu pada topologi multi-hop ringan."
+      },
+      {
+        id: 4, name: "Leaf-Spine DC (Sultan et al., 2020)", cat: "alternative", tag: "Alternative #1",
+        domain: "Data Center 2-Tier Clos", scale: "8 Switch (5×3) / 15 Link", score: "8.6/10",
+        vm: 96, paper: 84, unique: 78,
+        source: "arXiv:2009.08492 (Leaf-Spine + Mininet + Latency/Throughput)",
+        pros: "Sangat ringan di VM, diagram simetris (5 Spine × 3 Leaf), dan tangguh untuk skenario Link Failure 2-hop.",
+        cons: "Paper asli pakai POX dan fokus Delay/Throughput — perlu lengkapi Jitter & Loss di iperf3 + STP di Ryu.",
+        summary: "Terbaik untuk arsitektur Data Center modern yang ringan dan mudah dijelaskan."
+      },
+      {
+        id: 5, name: "Scalable SDN (Jayawardena, 2025)", cat: "alternative", tag: "Alternative #2",
+        domain: "Scalable Topo D/E (Ryu vs POX)", scale: "6–7 Switch / 8 Host", score: "8.5/10",
+        vm: 92, paper: 88, unique: 95,
+        source: "arXiv:2504.12770 (Mininet + Ryu vs POX + Throughput/RTT/Jitter)",
+        pros: "Paper terbaru 2025, PDF arXiv terbuka, langsung membahas performa Ryu Controller di Topologi D (6S) & E (7S).",
+        cons: "Perlu melengkapi metrik Packet Loss dari iperf3 -u & ping agar 4 parameter QoS terpenuhi penuh.",
+        summary: "Cocok bila ingin mengangkat tema skalabilitas switch pada Ryu dengan referensi 2025."
+      },
+      {
+        id: 6, name: "SMKN 3 + HTB (Tahir et al., 2022)", cat: "alternative", tag: "Alternative #3",
+        domain: "Jaringan Nyata Sekolah (Edutic)", scale: "1 OVS Asli → Ekspansi ≥6S", score: "8.2/10",
+        vm: 90, paper: 84, unique: 96,
+        source: "DOI: 10.21107/edutic.v9i1.17094 (Mininet + ODL + HTB Throughput)",
+        pros: "Mengangkat denah jaringan nyata sekolah di Indonesia lengkap dengan rancangan antrian HTB untuk QoS layanan.",
+        cons: "Mininet paper asli hanya 1 OVS & hanya mengukur TCP Throughput; wajib ekspansi ≥5 switch + tambah Delay/Jitter/Loss.",
+        summary: "Opsi studi kasus jaringan nyata sekolah lokal dengan kebijakan HTB (butuh ekspansi switch & metrik QoS)."
+      },
+      {
+        id: 7, name: "Tree SDN tree,4,2 (Pratama, 2021)", cat: "alternative", tag: "Alternative #4",
+        domain: "Topologi Tree (Jurnal Sisfokom)", scale: "15 Switch / 16 Host", score: "8.2/10",
+        vm: 85, paper: 85, unique: 65,
+        source: "DOI: 10.32736/sisfokom.v10i2.1141 (Mininet + ODL + iperf3 QoS)",
+        pros: "Perintah --topo=tree,4,2 serta pengukuran Jitter, Packet Loss, BW, dan Throughput per 16 host sangat jelas.",
+        cons: "Paper asli belum mengukur Delay (ping) & memakai ODL; perlu tambah Delay + adaptasi Ryu agar lebih kaya.",
+        summary: "Referensi klasik Indonesia terakreditasi SINTA yang mudah direplikasi untuk topologi Tree."
+      },
+      {
+        id: 8, name: "Multi-Tenant Edge (Shahriar, 2024)", cat: "alternative", tag: "Alternative #5",
+        domain: "SDN-OpenFlow Edge QoS", scale: "7 Switch / 10 Link", score: "8.1/10",
+        vm: 90, paper: 87, unique: 95,
+        source: "arXiv:2403.15975 (Mininet + ODL + iperf3 Dynamic QoS)",
+        pros: "Skenario prioritas trafik vs background traffic menggunakan meter tables sangat kuat untuk Bagian IV.C.",
+        cons: "Paper asli memakai OpenDaylight & fokus Traffic Engineering; perlu adaptasi skenario ke Ryu.",
+        summary: "Kuat bila ingin menonjolkan eksperimen background traffic & prioritas layanan."
+      },
+      {
+        id: 9, name: "Fat-Tree DC (Fawzi & Din, 2024)", cat: "bonus", tag: "Bonus / Niche #1",
+        domain: "Data Center 3-Tier (Edelweiss)", scale: "20 Switch / 32 Link", score: "7.9/10",
+        vm: 52, paper: 94, unique: 75,
+        source: "DOI: 10.55214/25768484.v8i6.3921 (Mininet + ONOS + Fat-Tree QoS)",
+        pros: "Paper 2024 membahas Fat-Tree k=4 Mininet + ONOS lengkap dengan skenario link/switch sleep (mirip failover).",
+        cons: "Beban VM paling berat (20 switch, 32 link, wajib RAM ≥ 4 GB) dan perlu tambah Jitter/Loss manual.",
+        summary: "High-risk, high-reward untuk kedalaman teknis arsitektur Data Center 3-tier."
+      },
+      {
+        id: 10, name: "IdREN (Lahusen et al., 2019)", cat: "bonus", tag: "Bonus / Niche #2",
+        domain: "Jaringan Riset Nasional (IJID)", scale: "5–8 Switch (Kampus RI)", score: "8.4/10",
+        vm: 86, paper: 90, unique: 88,
+        source: "DOI: 10.14421/ijid.2019.08104 (UI/ITB/UGM/ITS/UB + iperf3 QoS)",
+        pros: "Konteks Indonesia sangat kuat; 4 metrik QoS sudah lengkap di jurnal untuk pembanding BGP vs SDN.",
+        cons: "Paper asli memakai GNS3 (bukan Mininet); kelompok mereplikasi ke Mininet + Ryu sebagai kontribusi.",
+        summary: "Opsi unik berdaya tarik tinggi dengan kontras jaringan riset Indonesia konvensional vs SDN."
+      }
+    ];
+
+    let activeCat = "all";
+    let selectedId = 2; // Default highlight Polska or Abilene; let's default to 1 (Abilene)
+    selectedId = 1;
+
+    const listPane = document.getElementById("listPane");
+    const detailPane = document.getElementById("detailPane");
+
+    function badgeColor(cat) {
+      if (cat === "recommended") return "var(--success)";
+      if (cat === "alternative") return "var(--chart-1)";
+      return "var(--warning)";
+    }
+
+    function barHtml(label, val, colorVar) {
+      return `
+        <div class="space-y-0.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-[var(--muted-foreground)]">${label}</span>
+            <span class="font-mono font-medium">${val}/100</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--card-border)] overflow-hidden">
+            <div class="h-full rounded-full" style="width:${val}%;background-color:${colorVar};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.querySelectorAll(".flt-btn").forEach(btn => {
+        const active = btn.dataset.cat === activeCat;
+        btn.style.backgroundColor = active ? "var(--primary)" : "transparent";
+        btn.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+        btn.style.border = active ? "1px solid var(--primary)" : "1px solid var(--card-border)";
+      });
+
+      const filtered = activeCat === "all" ? DATA : DATA.filter(d => d.cat === activeCat);
+      if (!filtered.some(d => d.id === selectedId)) {
+        selectedId = filtered[0].id;
+      }
+
+      listPane.innerHTML = filtered.map(d => {
+        const sel = d.id === selectedId;
+        return `
+          <button data-id="${d.id}" class="item-btn w-full text-left px-2.5 py-2 rounded border transition-colors cursor-pointer flex items-center justify-between gap-2"
+            style="background-color:${sel ? 'var(--card)' : 'transparent'};border-color:${sel ? 'var(--primary)' : 'var(--card-border)'};">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${d.id}. ${d.name}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${d.scale} • ${d.domain}</div>
+            </div>
+            <span class="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold"
+              style="border:1px solid ${badgeColor(d.cat)};color:${badgeColor(d.cat)};">${d.score}</span>
+          </button>
+        `;
+      }).join("");
+
+      const cur = DATA.find(d => d.id === selectedId);
+      detailPane.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded"
+                  style="border:1px solid ${badgeColor(cur.cat)};color:${badgeColor(cur.cat)};">${cur.tag}</span>
+                <span class="text-xs font-mono text-[var(--muted-foreground)]">${cur.scale}</span>
+              </div>
+              <h3 class="text-sm font-bold mt-1">${cur.id}. ${cur.name}</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">${cur.domain} • <span class="font-medium">Open-Access:</span> ${cur.source}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-base font-bold font-mono" style="color:${badgeColor(cur.cat)};">${cur.score}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Skor Seimbang</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            ${barHtml("Ringan di VM", cur.vm, "var(--chart-3)")}
+            ${barHtml("Kekuatan Paper", cur.paper, "var(--chart-1)")}
+            ${barHtml("Anti-Bentrok", cur.unique, "var(--chart-2)")}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded border border-[var(--card-border)]">
+              <div class="font-semibold mb-0.5" style="color:var(--success);">✓ Pros</div>
+              <div class="text-[var(--muted-foreground)] leading-snug">${cur.pros}</div>
+            </div>
+            <div class="p-2 rounded border border-[var(--card-border)]">
+              <div class="font-semibold mb-0.5" style="color:var(--error);">✕ Cons</div>
+              <div class="text-[var(--muted-foreground)] leading-snug">${cur.cons}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] text-xs">
+          <span class="font-semibold">Point Summary:</span>
+          <span class="text-[var(--muted-foreground)]"> ${cur.summary}</span>
+        </div>
+      `;
+    }
+
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".flt-btn");
+      if (!btn) return;
+      activeCat = btn.dataset.cat;
+      render();
+    });
+
+    listPane.addEventListener("click", (e) => {
+      const btn = e.target.closest(".item-btn");
+      if (!btn) return;
+      selectedId = Number(btn.dataset.id);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timeline Tracker SDN Leaf-Spine — Kelompok 2 (23-GAB-02)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5 min-w-0">
+
+    <!-- Header & Toolbar -->
+    <header class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Kelompok 2 • 23-GAB-02</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--card-border)] text-[var(--muted-foreground)]">Opsi 4: Leaf-Spine (8S / 15L / 6H)</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--card-border)] text-[var(--success)]">Ryu STP + 4 Skenario HTB QoS</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Interactive Weekly Timeline &amp; Progress Tracker</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Acuan paper: M. Sultan et al. (2020) <span class="font-mono">arXiv:2009.08492</span> • Progres tersimpan otomatis di browser (<span class="font-mono">localStorage</span>).
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--card-border)] rounded-lg px-2.5 py-1.5">
+          <label for="targetDate" class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">Hari H Presentasi:</label>
+          <input id="targetDate" type="date" class="bg-transparent text-xs font-mono text-[var(--foreground)] focus:outline-none" />
+          <span id="countdownBadge" class="text-xs font-semibold px-1.5 py-0.5 rounded hidden"></span>
+        </div>
+        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer transition-opacity">
+          Export CSV (Sheets)
+        </button>
+        <button id="btnExportJson" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--card-border)] hover:border-[var(--primary)] cursor-pointer transition-colors">
+          Export JSON
+        </button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--card-border)] hover:border-[var(--primary)] cursor-pointer transition-colors">
+          Import JSON
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnReset" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--card-border)] text-[var(--error)] hover:opacity-80 cursor-pointer transition-opacity">
+          Reset Awal
+        </button>
+      </div>
+    </header>
+
+    <!-- Overall & Sprint Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="sprintCards"></section>
+
+    <!-- Team Role Assignment (A1-A6) -->
+    <section class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Pemetaan 6 Anggota Kelompok 2 (<span class="font-mono">A1–A6</span>)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Pilih nama dari daftar Kelompok 2 (Slide 7 PPT) agar kolom PIC di tracker dan file CSV terisi otomatis. Klik kartu role untuk memfilter tugasnya.</p>
+        </div>
+        <button id="btnClearMemberFilter" class="hidden self-start sm:self-auto px-2.5 py-1 rounded text-xs border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Tampilkan Semua Anggota
+        </button>
+      </div>
+      <div id="memberGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <!-- View Tabs & Filters -->
+    <section class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-4 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+        <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+          <button id="tabTimeline" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors">Timeline &amp; Daftar Tugas (26)</button>
+          <button id="tabQos" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors">Matriks Uji QoS (4 Skenario × 3 Run)</button>
+        </div>
+
+        <div id="filterControls" class="flex flex-wrap items-center gap-2">
+          <select id="filterSprint" class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+            <option value="all">Semua Sprint</option>
+            <option value="Pre-Sprint">Pre-Sprint (Terdaftar)</option>
+            <option value="Sprint 1">Sprint 1 — Minggu Ini</option>
+            <option value="Sprint 2">Sprint 2 — Minggu Depan</option>
+            <option value="Sprint 3">Sprint 3 — Minggu Presentasi</option>
+          </select>
+          <select id="filterRole" class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+            <option value="all">Semua PIC</option>
+            <option value="A1">A1 — Topologi &amp; Mininet</option>
+            <option value="A2">A2 — Ryu STP, HTB &amp; VM</option>
+            <option value="A3">A3 — Uji QoS 4 Skenario</option>
+            <option value="A4">A4 — Parser, Grafik &amp; TIPHON</option>
+            <option value="A5">A5 — Diagram, Bab II &amp; IEEE</option>
+            <option value="A6">A6 — Bab I, Paper, Slide &amp; ZIP</option>
+            <option value="Tim">Tim — Kerja Bersama</option>
+          </select>
+          <select id="filterStatus" class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+            <option value="all">Semua Status</option>
+            <option value="Belum">Belum</option>
+            <option value="Proses">Proses</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <input id="searchBox" type="text" placeholder="Cari tugas, skrip, atau folder..." class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg px-2.5 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+      </div>
+
+      <!-- Tab 1: Main Timeline Task Table -->
+      <div id="timelinePane" class="space-y-3">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span id="visibleCount"></span>
+          <span>Klik checkbox untuk centang cepat, ubah status ke <span class="font-semibold text-[var(--warning)]">Proses</span>/<span class="font-semibold text-[var(--success)]">Selesai</span>, atau tambah catatan progres.</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr class="border-b border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+                <th class="py-2 pr-2 w-10">Cek</th>
+                <th class="py-2 px-2 w-28">Sprint / Target</th>
+                <th class="py-2 px-2 w-40">PIC</th>
+                <th class="py-2 px-2">Tugas &amp; Deliverable</th>
+                <th class="py-2 px-2 w-28">Status</th>
+                <th class="py-2 pl-2 w-56">Catatan Progres</th>
+              </tr>
+            </thead>
+            <tbody id="taskTbody" class="divide-y divide-[var(--card-border)] text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: QoS 4 Scenarios x 3 Runs Matrix -->
+      <div id="qosPane" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg p-3">
+          <div class="space-y-0.5">
+            <div class="text-xs font-bold">Checklist Pengambilan Data Mentah (<span class="font-mono">results/raw/</span>)</div>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Wajib minimal <strong>3× pengulangan</strong> per skenario untuk 4 metrik: Delay (<span class="font-mono">ping</span>), Throughput TCP (<span class="font-mono">iperf3</span>), serta Jitter &amp; Packet Loss UDP (<span class="font-mono">iperf3 -u</span>).
+            </p>
+          </div>
+          <div id="qosSummaryBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded border border-[var(--card-border)] shrink-0"></div>
+        </div>
+        <div id="qosMatrixGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sdn_kel2_leaf_spine_tracker_v1";
+
+    const TEAM_NAMES = [
+      "Belum Ditentukan",
+      "Gerald Habibie Tanod",
+      "Muhammad Aprilio Rizal Arifin",
+      "Rezky Gilar Dharmawan",
+      "Andika Dwiki Kurnia",
+      "Atthaya Nur Ihsan",
+      "Johan Tumpal Hutagaol"
+    ];
+
+    const ROLES = [
+      { id: "A1", title: "Topologi, Mininet & Bukti Konektivitas", short: "custom_topo, VM #1, pingall, Bab III.A & IV.A" },
+      { id: "A2", title: "Ryu STP, OVS HTB QoS & VM Utama", short: "VM #2, Tabel II, Ryu STP, HTB, Bab III.B" },
+      { id: "A3", title: "QoS Benchmark Executor (4 Skenario)", short: "run_qos_tests.py, 12 set log raw, Bab III.C" },
+      { id: "A4", title: "Data Analyst, Grafik & TIPHON", short: "parse_qos, 4 grafik 300 DPI, Tabel III, Bab IV.B–C" },
+      { id: "A5", title: "Diagram, Tinjauan Pustaka & IEEE", short: "Gbr. 1–2, Bab II A–D, ≥10 Referensi IEEE" },
+      { id: "A6", title: "Pendahuluan, Paper, Slide & ZIP", short: "Bab I, DOCX 6–8 hal, Abstrak, Slide & ZIP H-1" }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: "T01", sprint: "Pre-Sprint", target: "Selesai (2 Mg Lalu)", role: "Tim", title: "Registrasi judul & sumber topologi Opsi 4: Leaf-Spine (Sultan et al., 2020 — arXiv:2009.08492) ke dosen", deliverable: "Konfirmasi pendaftaran dosen", status: "Selesai", note: "Sudah didaftarkan 2 minggu lalu" },
+      { id: "T02", sprint: "Sprint 1", target: "Hari 1–2", role: "A1", title: "Susun Tabel I Pemetaan Node (5 Spine s1..s5, 3 Leaf s6..s8, 6 Host h1..h6 & klarifikasi Fig.1 vs Sec.III.A)", deliverable: "report/tabel-1-pemetaan.md", status: "Belum", note: "Draf awal ada di docs/topology_and_references.md" },
+      { id: "T03", sprint: "Sprint 1", target: "Hari 1–2", role: "A2", title: "Setup VM Linux utama (#2): Mininet, OVS, Ryu, iperf3, tshark & isi Tabel II Lingkungan Pengujian", deliverable: "report/tabel-2-lingkungan.md", status: "Belum", note: "Catat output versi mn/ovs-vsctl/ryu-manager/iperf3" },
+      { id: "T04", sprint: "Sprint 1", target: "Hari 1–3", role: "A1", title: "Siapkan VM Linux cadangan (#1) agar pengujian tidak bergantung pada 1 laptop saja", deliverable: "VM cadangan siap pakai", status: "Belum", note: "Samakan versi paket dengan VM utama A2" },
+      { id: "T05", sprint: "Sprint 1", target: "Hari 1–3", role: "A5", title: "Simpan gambar topologi asli (gbr1_asli.png) & finalisasi gbr2_rancangan.png (s1..s8, h1..h6)", deliverable: "diagrams/gbr1_asli.png; gbr2_rancangan.png", status: "Belum", note: "Draft gbr2_rancangan.drawio/.png sudah ada di diagrams/" },
+      { id: "T06", sprint: "Sprint 1", target: "Hari 1–4", role: "A6", title: "Siapkan dokumen kerja berbasis template DOCX resmi, kerangka slide, & tulis draf Bagian I (Pendahuluan)", deliverable: "report/draft-paper.md; slides/", status: "Belum", note: "Tegaskan kontribusi non-1:1 vs Sultan et al. (2020)" },
+      { id: "T07", sprint: "Sprint 1", target: "Hari 2–4", role: "A5", title: "Tulis draf Bagian II (Tinjauan Pustaka A–D: SDN/OpenFlow, Mininet/Ryu, Persamaan QoS 1–3, Penelitian Terkait)", deliverable: "Draf Bagian II", status: "Belum", note: "Gunakan daftar open-access di docs/topology_and_references.md" },
+      { id: "T08", sprint: "Sprint 1", target: "Hari 2–4", role: "A3", title: "Sepakati IP, durasi uji, & parameter TCLink (bw & delay) bersama A1–A4 lalu buat kerangka run_qos_tests.py", deliverable: "scripts/run_qos_tests.py", status: "Belum", note: "Pakai naming log baku di results/raw/" },
+      { id: "T09", sprint: "Sprint 1", target: "Hari 2–4", role: "A4", title: "Buat kerangka skrip parser (parse_qos.py) & generator 4 grafik 300 DPI (plot_qos.py)", deliverable: "scripts/parse_qos.py; plot_qos.py", status: "Belum", note: "Ikuti Persamaan (1)–(3) di template DOCX" },
+      { id: "T10", sprint: "Sprint 1", target: "Hari 3–5", role: "A1", title: "Tulis skrip Mininet topology/custom_topo.py (8 switch DPID 1..8, 15 link Spine–Leaf TCLink, 6 host h1..h6)", deliverable: "topology/custom_topo.py", status: "Belum", note: "Wajib >= 5 switch & sinkron dengan gbr2_rancangan.png" },
+      { id: "T11", sprint: "Sprint 1", target: "Hari 4–6", role: "A2", title: "Jalankan Ryu Controller OpenFlow 1.3 (simple_switch_stp_13) & verifikasi topologi bebas broadcast storm", deliverable: "controller/ryu_controller.py", status: "Belum", note: "Catat detail konfigurasi untuk Bagian III.B" },
+      { id: "T12", sprint: "Sprint 1", target: "Hari 5–6", role: "A1", title: "Jalankan pingall (0% dropped) & ovs-ofctl -O OpenFlow13 dump-flows; simpan bukti & tulis Bagian III.A & IV.A", deliverable: "diagrams/pingall.png; dump_flows.png; flow_table.txt", status: "Belum", note: "Wajib lulus sebelum uji QoS penuh" },
+      { id: "T13", sprint: "Sprint 1", target: "Hari 5–7", role: "A2", title: "Siapkan aturan OVS HTB QoS Queue (Skenario 2B) & uji mekanisme pemutusan link Spine aktif (link s6 s1 down)", deliverable: "Konfigurasi HTB QoS & catatan failover", status: "Belum", note: "Pembanding langsung Skenario 2A (Tanpa QoS) vs 2B (+HTB)" },
+      { id: "T14", sprint: "Sprint 1", target: "Hari 6–7", role: "A3", title: "Lakukan dry-run 1x untuk 4 skenario (Baseline, BG No-QoS, BG + HTB, Link Failure) & cek format log bersama A4", deliverable: "Log dry-run & verifikasi parser A4", status: "Belum", note: "Pastikan output ping & iperf3 TCP/UDP terbaca mulus" },
+      { id: "T15", sprint: "Sprint 2", target: "Hari 1–3", role: "A3", title: "Eksekusi penuh Skenario 1 (Baseline) & Skenario 2A (BG Tanpa QoS) min. 3x pengulangan (ping, iperf3 TCP/UDP)", deliverable: "results/raw/s1_* & s2a_* (run1..3)", status: "Belum", note: "Beri jeda cooldown 3–5 detik antar-run" },
+      { id: "T16", sprint: "Sprint 2", target: "Hari 2–4", role: "A3", title: "Eksekusi penuh Skenario 2B (BG + OVS HTB QoS bersama A2) & Skenario 3 (Link Failure + recovery STP) min. 3x run", deliverable: "results/raw/s2b_* & s3_* (run1..3)", status: "Belum", note: "Ukur recovery time STP pakai ping -i 0.2 saat link putus" },
+      { id: "T17", sprint: "Sprint 2", target: "Hari 3–4", role: "A4", title: "Validasi kelengkapan seluruh file log (12 set run) di results/raw/ & tulis draf Bagian III.C bersama A3", deliverable: "Checklist log utuh & Draf Bagian III.C", status: "Belum", note: "Pastikan tidak ada file log kosong/error" },
+      { id: "T18", sprint: "Sprint 2", target: "Hari 4–5", role: "A4", title: "Jalankan parse_qos.py -> rekap_qos.csv & Tabel III, hasilkan 4 grafik 300 DPI, lalu tulis Bagian IV.B & IV.C", deliverable: "rekap_qos.csv; tabel-3-qos.md; 4 PNG 300 DPI", status: "Belum", note: "Evaluasi hasil terhadap standar ITU-T G.114 & ETSI TIPHON" },
+      { id: "T19", sprint: "Sprint 2", target: "Hari 5–6", role: "A5", title: "Lengkapi >= 10 Referensi gaya IEEE (min. 5 jurnal/prosiding) & sinkronkan nomor sitasi [1]..[n]", deliverable: "Daftar Referensi IEEE final", status: "Belum", note: "Urutkan sesuai kemunculan pertama di teks" },
+      { id: "T20", sprint: "Sprint 2", target: "Hari 5–7", role: "A6", title: "Gabungkan seluruh bagian (I–V) ke DOCX, tulis Abstrak (150–250 kata tanpa sitasi), Kesimpulan & Lampiran A–C", deliverable: "Draf lengkap paper 6–8 halaman", status: "Belum", note: "Cek seluruh rujukan Gbr.1–2, Tabel I–III, & Persamaan (1)–(3)" },
+      { id: "T21", sprint: "Sprint 3", target: "H-4 s.d. H-3", role: "Tim", title: "Review silang angka Tabel I–III, grafik, flow table, & lengkapi catatan alat bantu AI di report/ai-usage-log.md", deliverable: "Log review & report/ai-usage-log.md", status: "Belum", note: "Samakan angka di Abstrak, Tabel III, & Kesimpulan" },
+      { id: "T22", sprint: "Sprint 3", target: "H-3 s.d. H-2", role: "A6", title: "Finalisasi slide presentasi 15 menit (pembagian 6 pembicara @ 2–3 menit) di folder slides/", deliverable: "slides/presentasi_kel2_leaf_spine.pptx", status: "Belum", note: "Muat Gbr.1–2, pingall, dump-flows, Tabel III & grafik" },
+      { id: "T23", sprint: "Sprint 3", target: "H-2", role: "A6", title: "Audit final 5 gerbang template (judul <= 15 kata, 6–8 hal PDF, >= 10 ref IEEE, Lampiran A 6 anggota)", deliverable: "Paper PDF final (6–8 halaman)", status: "Belum", note: "Ekspor DOCX ke PDF & cek jumlah halaman aktual" },
+      { id: "T24", sprint: "Sprint 3", target: "H-2", role: "Tim", title: "Gladi bersih presentasi 15 menit (pakai timer) + simulasi Q&A 5 menit seputar Leaf-Spine, STP, HTB & TIPHON", deliverable: "Kesiapan presentasi & Q&A tim", status: "Belum", note: "Semua 6 anggota wajib siap ditanya penguji" },
+      { id: "T25", sprint: "Sprint 3", target: "Maks. H-1", role: "A6", title: "Kemas & kumpulkan submission/TUBES_SDN_Kel2_23-GAB-02.zip (kecualikan .agent/, .git/, __pycache__, file temp ~$*)", deliverable: "submission/TUBES_SDN_Kel2_23-GAB-02.zip", status: "Belum", note: "Wajib dikumpulkan paling lambat H-1 jadwal presentasi" },
+      { id: "T26", sprint: "Sprint 3", target: "Hari H", role: "Tim", title: "Presentasi kelompok di kelas (15 menit pemaparan + 5 menit tanya jawab)", deliverable: "Presentasi selesai", status: "Belum", note: "Pelaksanaan Minggu 15–16 sesuai jadwal kelas" }
+    ];
+
+    const QOS_SCENARIOS = [
+      { id: "s1", name: "Skenario 1 — Baseline East-West", desc: "1 client (h1 di Leaf-1) → 1 server (h5 di Leaf-3) tanpa beban latar", prefix: "s1" },
+      { id: "s2a", name: "Skenario 2A — Background Traffic (Tanpa QoS)", desc: "h1 → h5 bersamaan trafik latar paralel (h2 → h6 & h3 → h4) tanpa queue QoS", prefix: "s2a" },
+      { id: "s2b", name: "Skenario 2B — Background Traffic + OVS HTB QoS", desc: "Sama dengan 2A dengan antrean prioritas OVS HTB aktif pada switch Leaf/Spine", prefix: "s2b" },
+      { id: "s3", name: "Skenario 3 — Link/Spine Failure (+ Recovery Time)", desc: "Pemutusan 1 link aktif Spine–Leaf (link s6 s1 down) + ukur recovery time STP", prefix: "s3" }
+    ];
+
+    function createDefaultQosRuns() {
+      const obj = {};
+      QOS_SCENARIOS.forEach(sc => {
+        [1, 2, 3].forEach(run => {
+          ["ping", "tcp", "udp"].forEach(m => {
+            obj[`${sc.id}_r${run}_${m}`] = false;
+          });
+        });
+      });
+      return obj;
+    }
+
+    function createDefaultState() {
+      return {
+        targetDate: "",
+        memberMap: { A1: "Belum Ditentukan", A2: "Belum Ditentukan", A3: "Belum Ditentukan", A4: "Belum Ditentukan", A5: "Belum Ditentukan", A6: "Belum Ditentukan" },
+        tasks: DEFAULT_TASKS.map(t => ({ ...t })),
+        qosRuns: createDefaultQosRuns()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          targetDate: typeof parsed.targetDate === "string" ? parsed.targetDate : "",
+          memberMap: { ...def.memberMap, ...(parsed.memberMap || {}) },
+          tasks: def.tasks.map(dt => {
+            const found = (parsed.tasks || []).find(p => p.id === dt.id);
+            return found ? { ...dt, status: found.status || dt.status, note: typeof found.note === "string" ? found.note : dt.note } : dt;
+          }),
+          qosRuns: { ...def.qosRuns, ...(parsed.qosRuns || {}) }
+        };
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeTab = "timeline";
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getPicDisplay(role) {
+      if (role === "Tim") return "Kelompok 2 (Tim)";
+      const name = state.memberMap[role];
+      return name && name !== "Belum Ditentukan" ? name : "Belum Ditentukan";
+    }
+
+    function statusStyle(status) {
+      if (status === "Selesai") return { color: "var(--success)", bg: "rgba(34,197,94,0.12)" };
+      if (status === "Proses") return { color: "var(--warning)", bg: "rgba(234,179,8,0.14)" };
+      return { color: "var(--muted-foreground)", bg: "transparent" };
+    }
+
+    function renderCountdown() {
+      const inp = document.getElementById("targetDate");
+      const badge = document.getElementById("countdownBadge");
+      inp.value = state.targetDate || "";
+      if (!state.targetDate) {
+        badge.classList.add("hidden");
+        return;
+      }
+      const target = new Date(state.targetDate + "T00:00:00");
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.round((target - today) / 86400000);
+      const zipDays = diffDays - 1;
+      badge.classList.remove("hidden");
+      if (diffDays < 0) {
+        badge.textContent = "Lewat jadwal";
+        badge.style.color = "var(--error)";
+      } else {
+        badge.textContent = `H-${diffDays} (ZIP: H-${Math.max(0, zipDays)})`;
+        badge.style.color = diffDays <= 3 ? "var(--error)" : (diffDays <= 7 ? "var(--warning)" : "var(--success)");
+      }
+    }
+
+    function renderSprintCards() {
+      const container = document.getElementById("sprintCards");
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.status === "Selesai").length;
+      const pctAll = total ? Math.round((done / total) * 100) : 0;
+
+      const sprintDefs = [
+        { key: "all", label: "Total Progres", sub: "Seluruh Tugas", color: "var(--primary)", items: state.tasks },
+        { key: "Pre-Sprint", label: "Pre-Sprint", sub: "Registrasi Dosen", color: "var(--success)", items: state.tasks.filter(t => t.sprint === "Pre-Sprint") },
+        { key: "Sprint 1", label: "Sprint 1", sub: "Minggu Ini (Setup & Kode)", color: "var(--chart-1)", items: state.tasks.filter(t => t.sprint === "Sprint 1") },
+        { key: "Sprint 2", label: "Sprint 2", sub: "Minggu Depan (Uji 3× & Draf)", color: "var(--chart-2)", items: state.tasks.filter(t => t.sprint === "Sprint 2") },
+        { key: "Sprint 3", label: "Sprint 3", sub: "Minggu Presentasi (H-1 ZIP)", color: "var(--warning)", items: state.tasks.filter(t => t.sprint === "Sprint 3") }
+      ];
+
+      const curFilter = document.getElementById("filterSprint").value;
+      container.innerHTML = sprintDefs.map(sp => {
+        const d = sp.items.filter(t => t.status === "Selesai").length;
+        const p = sp.items.length ? Math.round((d / sp.items.length) * 100) : 0;
+        const active = curFilter === sp.key;
+        return `
+          <button data-sprint="${sp.key}" class="sprint-card text-left bg-[var(--card)] border rounded-xl p-3.5 transition-colors cursor-pointer space-y-2"
+            style="border-color:${active ? sp.color : 'var(--card-border)'};">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">${sp.label}</span>
+              <span class="text-xs font-mono font-bold" style="color:${sp.color};">${sp.key === "all" ? pctAll : p}%</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">${sp.sub}</div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--card-border)] overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${sp.key === "all" ? pctAll : p}%;background-color:${sp.color};"></div>
+            </div>
+            <div class="text-xs font-mono text-[var(--muted-foreground)]">${sp.key === "all" ? done : d} / ${sp.items.length} selesai</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderMembers() {
+      const grid = document.getElementById("memberGrid");
+      const curRole = document.getElementById("filterRole").value;
+      const clearBtn = document.getElementById("btnClearMemberFilter");
+      if (curRole !== "all" && curRole !== "Tim") clearBtn.classList.remove("hidden");
+      else clearBtn.classList.add("hidden");
+
+      grid.innerHTML = ROLES.map(r => {
+        const myTasks = state.tasks.filter(t => t.role === r.id);
+        const done = myTasks.filter(t => t.status === "Selesai").length;
+        const pct = myTasks.length ? Math.round((done / myTasks.length) * 100) : 0;
+        const active = curRole === r.id;
+        const selectedName = state.memberMap[r.id] || "Belum Ditentukan";
+        return `
+          <div class="border rounded-xl p-3 bg-[var(--background)] space-y-2 transition-colors"
+            style="border-color:${active ? 'var(--primary)' : 'var(--card-border)'};">
+            <div class="flex items-start justify-between gap-2">
+              <button data-role="${r.id}" class="role-filter-btn text-left min-w-0 cursor-pointer">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)]">${r.id}</span>
+                  <span class="text-xs font-bold truncate">${r.title}</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${r.short}</div>
+              </button>
+              <span class="text-xs font-mono font-semibold shrink-0" style="color:${pct === 100 ? 'var(--success)' : 'var(--primary)'};">${done}/${myTasks.length}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--card-border)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%;background-color:${pct === 100 ? 'var(--success)' : 'var(--primary)'};"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-[var(--muted-foreground)] shrink-0">Nama:</label>
+              <select data-role="${r.id}" class="member-select w-full bg-[var(--card)] border border-[var(--card-border)] rounded px-2 py-1 text-xs focus:outline-none focus:border-[var(--primary)]">
+                ${TEAM_NAMES.map(n => `<option class="bg-[var(--card)] text-[var(--foreground)]" value="${escHtml(n)}" ${selectedName === n ? "selected" : ""}>${escHtml(n)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTasks() {
+      const fSprint = document.getElementById("filterSprint").value;
+      const fRole = document.getElementById("filterRole").value;
+      const fStatus = document.getElementById("filterStatus").value;
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      const filtered = state.tasks.filter(t => {
+        if (fSprint !== "all" && t.sprint !== fSprint) return false;
+        if (fRole !== "all" && t.role !== fRole) return false;
+        if (fStatus !== "all" && t.status !== fStatus) return false;
+        if (q) {
+          const hay = `${t.id} ${t.title} ${t.deliverable} ${t.note} ${t.role} ${getPicDisplay(t.role)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("visibleCount").textContent = `Menampilkan ${filtered.length} dari ${state.tasks.length} tugas`;
+      const tbody = document.getElementById("taskTbody");
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-[var(--muted-foreground)]">Tidak ada tugas yang sesuai filter saat ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const st = statusStyle(t.status);
+        const checked = t.status === "Selesai";
+        const picName = getPicDisplay(t.role);
+        return `
+          <tr class="hover:bg-[var(--background)]/50 transition-colors align-top">
+            <td class="py-2.5 pr-2">
+              <input data-id="${t.id}" type="checkbox" class="task-check w-4 h-4 mt-0.5 accent-[var(--primary)] cursor-pointer" ${checked ? "checked" : ""} />
+            </td>
+            <td class="py-2.5 px-2">
+              <div class="font-mono font-semibold">${t.sprint}</div>
+              <div class="text-[var(--muted-foreground)]">${t.target}</div>
+            </td>
+            <td class="py-2.5 px-2">
+              <span class="inline-block font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)]">${t.role}</span>
+              <div class="mt-0.5 text-[var(--muted-foreground)] truncate max-w-[140px]" title="${escHtml(picName)}">${escHtml(picName)}</div>
+            </td>
+            <td class="py-2.5 px-2">
+              <div class="font-medium ${checked ? "line-through text-[var(--muted-foreground)]" : ""}">
+                <span class="font-mono text-[var(--muted-foreground)] mr-1">${t.id}</span>${escHtml(t.title)}
+              </div>
+              <div class="font-mono text-[var(--muted-foreground)] mt-0.5">${escHtml(t.deliverable)}</div>
+            </td>
+            <td class="py-2.5 px-2">
+              <select data-id="${t.id}" class="status-select rounded-md px-2 py-1 text-xs font-semibold border border-[var(--card-border)] focus:outline-none cursor-pointer"
+                style="color:${st.color};background-color:${st.bg};">
+                <option class="bg-[var(--card)] text-[var(--foreground)]" value="Belum" ${t.status === "Belum" ? "selected" : ""}>Belum</option>
+                <option class="bg-[var(--card)] text-[var(--foreground)]" value="Proses" ${t.status === "Proses" ? "selected" : ""}>Proses</option>
+                <option class="bg-[var(--card)] text-[var(--foreground)]" value="Selesai" ${t.status === "Selesai" ? "selected" : ""}>Selesai</option>
+              </select>
+            </td>
+            <td class="py-2.5 pl-2">
+              <input data-id="${t.id}" type="text" value="${escHtml(t.note)}" placeholder="Tambah catatan..."
+                class="note-input w-full bg-[var(--background)] border border-[var(--card-border)] rounded px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderQosMatrix() {
+      const grid = document.getElementById("qosMatrixGrid");
+      const keys = Object.keys(state.qosRuns);
+      const doneRuns = keys.filter(k => state.qosRuns[k]).length;
+      const badge = document.getElementById("qosSummaryBadge");
+      badge.textContent = `${doneRuns} / ${keys.length} item uji selesai (${Math.round((doneRuns / keys.length) * 100)}%)`;
+      badge.style.color = doneRuns === keys.length ? "var(--success)" : "var(--primary)";
+
+      grid.innerHTML = QOS_SCENARIOS.map(sc => {
+        const scKeys = [1, 2, 3].flatMap(r => ["ping", "tcp", "udp"].map(m => `${sc.id}_r${r}_${m}`));
+        const scDone = scKeys.filter(k => state.qosRuns[k]).length;
+        return `
+          <div class="bg-[var(--background)] border border-[var(--card-border)] rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold">${sc.name}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${sc.desc}</div>
+              </div>
+              <span class="text-xs font-mono font-bold shrink-0" style="color:${scDone === 9 ? 'var(--success)' : 'var(--primary)'};">${scDone}/9</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-center border-collapse">
+                <thead>
+                  <tr class="border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+                    <th class="py-1 text-left">Pengulangan</th>
+                    <th class="py-1">Delay (<span class="font-mono">ping</span>)</th>
+                    <th class="py-1">TCP (<span class="font-mono">iperf3</span>)</th>
+                    <th class="py-1">UDP Jitter/Loss</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${[1, 2, 3].map(r => `
+                    <tr>
+                      <td class="py-1.5 text-left font-mono text-[var(--muted-foreground)]">${sc.prefix}_run${r}</td>
+                      ${["ping", "tcp", "udp"].map(m => {
+                        const key = `${sc.id}_r${r}_${m}`;
+                        return `<td class="py-1.5"><input data-qkey="${key}" type="checkbox" class="qos-check w-4 h-4 accent-[var(--primary)] cursor-pointer" ${state.qosRuns[key] ? "checked" : ""} /></td>`;
+                      }).join("")}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTabs() {
+      const tBtn = document.getElementById("tabTimeline");
+      const qBtn = document.getElementById("tabQos");
+      const tPane = document.getElementById("timelinePane");
+      const qPane = document.getElementById("qosPane");
+      const filters = document.getElementById("filterControls");
+
+      if (activeTab === "timeline") {
+        tBtn.style.backgroundColor = "var(--primary)";
+        tBtn.style.color = "var(--primary-foreground)";
+        qBtn.style.backgroundColor = "transparent";
+        qBtn.style.color = "var(--muted-foreground)";
+        tPane.classList.remove("hidden");
+        qPane.classList.add("hidden");
+        filters.classList.remove("hidden");
+      } else {
+        qBtn.style.backgroundColor = "var(--primary)";
+        qBtn.style.color = "var(--primary-foreground)";
+        tBtn.style.backgroundColor = "transparent";
+        tBtn.style.color = "var(--muted-foreground)";
+        qPane.classList.remove("hidden");
+        tPane.classList.add("hidden");
+        filters.classList.add("hidden");
+      }
+    }
+
+    function renderAll() {
+      renderCountdown();
+      renderSprintCards();
+      renderMembers();
+      renderTasks();
+      renderQosMatrix();
+      renderTabs();
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? "");
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event bindings
+    document.getElementById("targetDate").addEventListener("change", (e) => {
+      state.targetDate = e.target.value;
+      saveState();
+      renderCountdown();
+    });
+
+    document.getElementById("sprintCards").addEventListener("click", (e) => {
+      const card = e.target.closest(".sprint-card");
+      if (!card) return;
+      document.getElementById("filterSprint").value = card.dataset.sprint;
+      activeTab = "timeline";
+      renderAll();
+    });
+
+    document.getElementById("memberGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".role-filter-btn");
+      if (!btn) return;
+      const roleSelect = document.getElementById("filterRole");
+      roleSelect.value = roleSelect.value === btn.dataset.role ? "all" : btn.dataset.role;
+      activeTab = "timeline";
+      renderAll();
+    });
+
+    document.getElementById("memberGrid").addEventListener("change", (e) => {
+      const sel = e.target.closest(".member-select");
+      if (!sel) return;
+      state.memberMap[sel.dataset.role] = sel.value;
+      saveState();
+      renderTasks();
+    });
+
+    document.getElementById("btnClearMemberFilter").addEventListener("click", () => {
+      document.getElementById("filterRole").value = "all";
+      renderAll();
+    });
+
+    ["filterSprint", "filterRole", "filterStatus"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderAll);
+    });
+    document.getElementById("searchBox").addEventListener("input", renderTasks);
+
+    document.getElementById("taskTbody").addEventListener("change", (e) => {
+      const chk = e.target.closest(".task-check");
+      if (chk) {
+        const t = state.tasks.find(x => x.id === chk.dataset.id);
+        if (t) t.status = chk.checked ? "Selesai" : "Belum";
+        saveState();
+        renderAll();
+        return;
+      }
+      const sel = e.target.closest(".status-select");
+      if (sel) {
+        const t = state.tasks.find(x => x.id === sel.dataset.id);
+        if (t) t.status = sel.value;
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById("taskTbody").addEventListener("input", (e) => {
+      const inp = e.target.closest(".note-input");
+      if (!inp) return;
+      const t = state.tasks.find(x => x.id === inp.dataset.id);
+      if (t) t.note = inp.value;
+      saveState();
+    });
+
+    document.getElementById("qosMatrixGrid").addEventListener("change", (e) => {
+      const chk = e.target.closest(".qos-check");
+      if (!chk) return;
+      state.qosRuns[chk.dataset.qkey] = chk.checked;
+      saveState();
+      renderQosMatrix();
+    });
+
+    document.getElementById("tabTimeline").addEventListener("click", () => { activeTab = "timeline"; renderTabs(); });
+    document.getElementById("tabQos").addEventListener("click", () => { activeTab = "qos"; renderTabs(); });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const header = ["ID", "Sprint", "Target", "Role_PIC", "Nama_Anggota", "Tugas", "Deliverable", "Status", "Catatan"];
+      const rows = state.tasks.map(t => [
+        t.id, t.sprint, t.target, t.role, getPicDisplay(t.role), t.title, t.deliverable, t.status, t.note
+      ].map(csvCell).join(","));
+      const csv = "\uFEFF" + [header.join(","), ...rows].join("\r\n");
+      downloadFile("timeline_tracker_kel2_leaf_spine.csv", csv, "text/csv;charset=utf-8;");
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      downloadFile("timeline_state_kel2.json", JSON.stringify(state, null, 2), "application/json");
+    });
+
+    document.getElementById("inputImportJson").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.tasks)) throw new Error("Format tidak valid");
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          state = loadState();
+          renderAll();
+        } catch (err) {
+          alert("Gagal impor JSON: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (!confirm("Kembalikan seluruh checklist dan pemetaan nama ke kondisi awal?")) return;
+      state = createDefaultState();
+      saveState();
+      document.getElementById("filterSprint").value = "all";
+      document.getElementById("filterRole").value = "all";
+      document.getElementById("filterStatus").value = "all";
+      document.getElementById("searchBox").value = "";
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
