@@ -1,0 +1,4 @@
+# Pastikan skrip Linux/Mininet/Ryu selalu menggunakan line-ending Unix (LF)
+# agar tidak terjadi error "/bin/bash^M: bad interpreter" saat git pull di VM Ubuntu
+*.sh text eol=lf
+*.py text eol=lf

@@ -1,0 +1,25 @@
+# TABEL II — Spesifikasi Lingkungan Pengujian
+
+> **Catatan Pengisian Aktual (Guardrail Anti-Fabrikasi)**:
+> Nilai bertanda `[CEK DI VM: ...]` di bawah ini **wajib diganti dengan output nyata** dari file `results/raw/vm_env_info.txt` yang otomatis dihasilkan setelah Anda menjalankan `bash scripts/setup_vm_ubuntu.sh` di dalam VM Ubuntu.
+
+## 1. Tabel Siap Salin ke Laporan (Bagian III.B)
+
+| Komponen | Spesifikasi |
+| :--- | :--- |
+| Sistem operasi / VM | `[CEK DI VM: Ubuntu 22.04/24.04 LTS (uname -sr, x86_64) pada VirtualBox/VMware, vCPU & RAM]` |
+| Mininet | `[CEK DI VM: mn --version]` |
+| Open vSwitch | `[CEK DI VM: ovs-vsctl --version]` (Protokol OpenFlow 1.3) |
+| Controller | Ryu SDN Framework (`[CEK DI VM: ryu-manager --version]`, Python 3.9 venv) — aplikasi `ryu.app.simple_switch_stp_13` |
+| Alat ukur | `ping` (`[CEK DI VM: ping -V]`), `iperf3` (`[CEK DI VM: iperf3 --version]`), `tshark` / Wireshark (`[CEK DI VM: tshark --version]`) |
+
+---
+
+## 2. Cara Mengisi Otomatis dari VM Ubuntu
+
+1. Di dalam terminal VM Ubuntu, jalankan:
+   ```bash
+   bash scripts/setup_vm_ubuntu.sh
+   cat results/raw/vm_env_info.txt
+   ```
+2. Salin bagian **`B. Draf Siap Salin untuk TABEL II`** dari `results/raw/vm_env_info.txt` untuk menggantikan tabel di atas (atau kirim teksnya ke chat agar diperbarui otomatis).
