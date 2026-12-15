@@ -10,9 +10,9 @@ description: Menerjemahkan topologi jaringan nyata atau jurnal ilmiah menjadi sk
 # Input Gate (Wajib Ada Sebelum Eksekusi)
 Jika salah satu item berikut belum diberikan pengguna, **BERHENTI dan tanyakan terlebih dahulu** sebelum menulis kode:
 1. **Sumber Topologi:** Nama jaringan nyata atau sitasi jurnal/prosiding (lihat katalog kandidat di `docs/topology_recommendations.md` & `docs/topology_and_references.md`), serta konfirmasi bahwa topologi sudah didaftarkan ke dosen.
-   - *Catatan pilihan aktif workspace*: **Opsi 4 — Leaf-Spine Data Center** (*Sultan et al.*, `arXiv:2009.08492`, 2020) dengan draf pemetaan awal di `docs/topology_and_references.md` (Bagian 2) dan `docs/team_jobdesk_leaf_spine.md`. Tetap konfirmasi status pendaftaran ke dosen dan spesifikasi VM sebelum menghasilkan kode final.
+   - *Catatan pilihan aktif workspace*: **Opsi 4 — Leaf-Spine Data Center** (*Sultan et al.*, `arXiv:2009.08492`, 2020) versi **4 Spine (`s1..s4`) × 3 Leaf (`s5..s7`) = 7 switch, 12 link + 6 host (`h1..h6`)** dengan **POX Controller (`OpenFlow10`, port `6633`)** di `report/tabel-1-pemetaan.md` dan `docs/team_jobdesk_leaf_spine.md`. Tetap konfirmasi spesifikasi VM nyata sebelum mengisi Tabel II.
 2. **Daftar Node & Link Asli:** Nama kota/router asli, koneksi antar-node, serta parameter link (bandwidth/delay) jika tersedia.
-3. **Pilihan Controller & Versi OpenFlow:** Misal Ryu (direkomendasikan di workspace, gunakan `simple_switch_stp_13` jika topologi memiliki loop/jalur redundan), POX, ONOS, atau Floodlight (default OpenFlow: `OpenFlow13` jika tidak disebutkan).
+3. **Pilihan Controller & Versi OpenFlow:** POX (`OpenFlow10`, TCP port `6633`, modul `openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning` untuk topologi ber-loop), Ryu (`OpenFlow13`), ONOS, atau Floodlight.
 4. **Spesifikasi Lingkungan:** OS/VM, versi Mininet, versi Open vSwitch (OVS), dan versi controller (untuk Tabel II).
 
 # Prosedur Eksekusi Deterministik
@@ -25,9 +25,9 @@ Jika salah satu item berikut belum diberikan pengguna, **BERHENTI dan tanyakan t
    - Pastikan tidak ada perbedaan nama antara diagram rancangan (`diagrams/`) dan skrip Python.
 3. **Generasi Skrip Mininet (`topology/custom_topo.py`) & Controller (`controller/`):**
    - Gunakan `mininet.topo.Topo`, `TCLink` (agar parameter `bw`, `delay`, `loss` aktif), `OVSSwitch`, dan `RemoteController` (`ip='127.0.0.1'`, `port=6653` atau `6633` sesuai controller).
-   - Tetapkan parameter `TCLink` (`bw`, `delay`) secara eksplisit agar kongesti East-West dapat diamati, dan wajib gunakan Ryu `simple_switch_stp_13` (atau controller custom anti-loop) untuk topologi *full bipartite mesh* / ber-loop seperti Leaf-Spine 5×3.
+   - Tetapkan parameter `TCLink` (`bw`, `delay`) secara eksplisit agar kongesti East-West dapat diamati, dan wajib aktifkan **POX Spanning Tree (`openflow.discovery` + `openflow.spanning_tree --no-flood --hold-down`)** atau controller anti-loop sejenis untuk topologi *full bipartite mesh* / ber-loop seperti Leaf-Spine 4×3.
    - Sertakan fungsi `run()` yang mengeksekusi `CLI(net)` serta blok `topos = {'custom': (lambda: CustomTopo())}` agar bisa dipanggil lewat `mn --custom`.
-   - Jika memakai controller custom (mis. skrip Ryu di `controller/ryu_controller.py`), tuliskan file controller terpisah di folder `controller/` dengan komentar alur packet-in dan pemasangan flow rule.
+   - Jika memakai skrip launcher atau modul custom controller (mis. `controller/start_pox_stp.sh` atau modul di `controller/`), simpan di folder `controller/` dengan komentar alur *discovery*, *spanning tree*, *packet-in*, dan *flow rule*.
 4. **Generasi Tabel I & Tabel II:**
    - Simpan draft Tabel I ke `report/tabel-1-pemetaan.md` dengan kolom baku:
      `| Node pada topologi asli | Switch/host Mininet | Keterangan |`
@@ -36,10 +36,10 @@ Jika salah satu item berikut belum diberikan pengguna, **BERHENTI dan tanyakan t
      `| Komponen | Spesifikasi |` (OS/VM, Mininet, Open vSwitch, Controller, Alat ukur).
 5. **Generasi Perintah Verifikasi CLI:**
    - Berikan blok perintah siap salin untuk:
-     a. Menyalakan controller di Terminal 1 (mis. `ryu-manager controller/ryu_controller.py` atau `ryu-manager ryu.app.simple_switch_stp_13`).
+     a. Menyalakan controller di Terminal 1 (mis. `pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning` atau `bash controller/start_pox_stp.sh`).
      b. Menjalankan topologi Mininet di Terminal 2 (`sudo python3 topology/custom_topo.py`).
-     c. Tunggu konvergensi STP (~30–45 detik atau cek status port OVS) jika memakai `simple_switch_stp_13`, lalu uji konektivitas di prompt `mininet>`: `pingall`.
-     d. Dump flow table di Terminal 3 untuk setiap switch: `sudo ovs-ofctl -O OpenFlow13 dump-flows s1` (ulangi untuk semua switch utama) dan simpan output ke `results/raw/flow_table.txt`.
+     c. Tunggu konvergensi STP (~15–30 detik hingga port *blocking/forwarding* stabil), lalu uji konektivitas di prompt `mininet>`: `pingall`.
+     d. Dump flow table di Terminal 3 untuk switch Leaf & Spine: `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (ulangi untuk `s1` dan switch utama lainnya) dan simpan output ke `results/raw/flow_table.txt`.
 
 # Guardrails (Larangan Keras)
 - DILARANG membuat topologi dengan jumlah switch < 5.
@@ -48,7 +48,7 @@ Jika salah satu item berikut belum diberikan pengguna, **BERHENTI dan tanyakan t
 
 # Definition of Done (Cek Mandiri)
 - [ ] File `topology/custom_topo.py` valid secara sintaks Python dan memiliki >= 5 switch.
-- [ ] File controller (jika custom) tersimpan di `controller/` (mis. `controller/ryu_controller.py`).
+- [ ] File skrip/konfigurasi controller tersimpan di `controller/` (mis. `controller/start_pox_stp.sh`).
 - [ ] `report/tabel-1-pemetaan.md` dan `report/tabel-2-lingkungan.md` telah dibuat/diperbarui.
 - [ ] Perintah verifikasi `pingall` dan `ovs-ofctl dump-flows` (output ke `results/raw/flow_table.txt`) disertakan.
 - [ ] Pengguna diingatkan menyimpan gambar topologi asli (`diagrams/gbr1_asli.png`), rancangan draw.io/Visio (`diagrams/gbr2_rancangan.png`), serta screenshot `pingall` (`diagrams/pingall.png`) & `dump-flows` (`diagrams/dump_flows.png`).

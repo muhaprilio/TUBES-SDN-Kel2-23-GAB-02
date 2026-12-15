@@ -2,7 +2,7 @@
 
 Workspace ini disiapkan sebagai pusat kerja kelompok untuk merancang, mengemulasikan, menguji QoS, dan mendokumentasikan **Tugas Besar Software Defined Network (SDN)** sesuai ketentuan pada `references/TUGAS BESAR SDN 23-GAB-02 GANJIL 2627.pptx` dan `references/template laporan/Template Laporan Tugas Besar SDN GANJIL 2627.docx`.
 
-> **Pilihan Aktif Kelompok 2 (`23-GAB-02`)**: **Opsi 4 — Leaf-Spine Data Center (`Sultan et al., 2020`, `arXiv:2009.08492`)** — 5 Spine × 3 Leaf = 8 Switch, 15 Link. Lihat pembagian tugas 6 anggota di [`docs/team_jobdesk_leaf_spine.md`](./docs/team_jobdesk_leaf_spine.md).
+> **Pilihan Aktif Kelompok 2 (`23-GAB-02`)**: **Opsi 4 — Leaf-Spine Data Center (`Sultan et al., 2020`, `arXiv:2009.08492`)** — **4 Spine (`s1..s4`) × 3 Leaf (`s5..s7`) = 7 Switch, 12 Link, 6 Host (`h1..h6`)** dengan **POX Controller (`OpenFlow10`, port `6633`)**. Lihat pembagian tugas 6 anggota di [`docs/team_jobdesk_leaf_spine.md`](./docs/team_jobdesk_leaf_spine.md).
 
 ---
 
@@ -13,7 +13,7 @@ SDN TUBES/
 ├── references/                 # PPT instruksi dosen & template laporan DOCX
 ├── docs/                       # Katalog 10 rekomendasi topologi open-access & daftar referensi IEEE
 ├── topology/                   # Skrip topologi Mininet (.py)
-├── controller/                 # Skrip/konfigurasi Ryu OpenFlow Controller (.py)
+├── controller/                 # Skrip/konfigurasi POX OpenFlow Controller (.py / .sh)
 ├── scripts/                    # Skrip otomatisasi uji ping, iperf3, dump-flows, & olah grafik
 ├── results/
 │   ├── raw/                    # Data mentah hasil ping, iperf3, & packet capture (.txt/.json/.pcap)
@@ -34,7 +34,7 @@ SDN TUBES/
    - Minimal **5 switch** (belum termasuk host).
    - Digambar ulang di **Visio / draw.io / MS Word** dan disertai **Tabel Pemetaan Node** (Tabel I pada template laporan).
 2. **Simulasi Mininet & Controller OpenFlow**
-   - Diimplementasikan di **Mininet** dengan **OpenFlow Controller** (direkomendasikan **Ryu Controller**, OpenFlow 1.3) yang sama persis dengan rancangan.
+   - Diimplementasikan di **Mininet** dengan **OpenFlow Controller** (**POX Controller**, OpenFlow 1.0, port `6633`, modul `openflow.discovery + openflow.spanning_tree + forwarding.l2_learning`) yang sama persis dengan rancangan.
    - Uji konektivitas penuh menggunakan `pingall`.
    - Tampilkan isi flow table menggunakan `ovs-ofctl dump-flows <switch>`.
 3. **Pengukuran Parameter QoS**
@@ -63,25 +63,24 @@ SDN TUBES/
 - [ ] Simpan gambar topologi asli (`diagrams/gbr1_asli.png`) di `diagrams/` dan finalisasi diagram rancangan kelompok (`diagrams/gbr2_rancangan.png` / `.drawio` sudah tersedia).
 
 ### Fase 2 — Persiapan VM Linux (VirtualBox / VMware)
-Simulasi dijalankan di VM Linux (Ubuntu / Mininet VM). Pastikan paket berikut terpasang di VM:
+Simulasi dijalankan di VM Linux (Ubuntu 20.04 / 22.04 / 24.04 LTS). Jalankan skrip setup otomatis di repo untuk memasang Mininet, OVS, `iperf3`, `tshark`, dan **POX Controller** (`noxrepo/pox` Python 3.9 venv di `/opt/pox-venv` + wrapper `/usr/local/bin/pox`):
 ```bash
-sudo apt update
-sudo apt install -y mininet openvswitch-switch iperf3 python3-pip tshark
-pip3 install ryu
+bash scripts/setup_vm_ubuntu.sh
 ```
 Verifikasi instalasi di VM:
 ```bash
 mn --version
 ovs-vsctl --version
-ryu-manager --version
+/opt/pox-venv/bin/python --version
 iperf3 --version
+cat results/raw/vm_env_info.txt
 ```
 
 ### Fase 3 — Implementasi & Pengujian QoS
 - [ ] Buat skrip topologi Mininet di `topology/` sesuai Tabel Pemetaan Node.
-- [ ] Jalankan Ryu Controller (`controller/`) dengan dukungan OpenFlow 1.3 (mis. `simple_switch_stp_13` jika topologi memiliki loop/jalur redundan).
+- [ ] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
 - [ ] Jalankan `pingall` dan simpan screenshot ke `diagrams/`.
-- [ ] Jalankan `sudo ovs-ofctl -O OpenFlow13 dump-flows s1` (dan switch relevan lainnya) lalu simpan hasil/screenshot ke `diagrams/`.
+- [ ] Jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (dan `s1`) lalu simpan hasil/screenshot ke `diagrams/`.
 - [ ] Jalankan pengukuran QoS untuk Skenario 1, 2, dan 3 (masing-masing **min. 3 kali pengulangan**), simpan log mentah ke `results/raw/`.
 - [ ] Hitung rata-rata dan buat grafik per parameter QoS ke `results/processed/`.
 

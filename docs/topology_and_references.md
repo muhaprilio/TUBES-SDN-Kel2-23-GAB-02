@@ -2,7 +2,7 @@
 
 Dokumen ini disusun untuk membantu kelompok memilih **topologi jaringan (minimal 5 switch, belum termasuk host)** dari sumber yang **open-access / bebas paywall** dan dapat diunduh langsung, sekaligus menyiapkan daftar referensi awal format **IEEE** (ketentuan minimal: **10 referensi**, dengan minimal **5 artikel jurnal/prosiding**).
 
-> **Status Pendaftaran & Pilihan (Kelompok 2 — 23-GAB-02)**: Topologi **Opsi 4 — Leaf-Spine Data Center (`Sultan et al., 2020`, `arXiv:2009.08492`)** sudah didaftarkan kepada dosen dan siap masuk tahap implementasi Mininet. Lihat pembagian jobdesk 6 anggota serta timeline sprint mingguan di [`docs/team_jobdesk_leaf_spine.md`](./team_jobdesk_leaf_spine.md) dan katalog lengkap di [`docs/topology_recommendations.md`](./topology_recommendations.md).
+> **Status Pendaftaran & Pilihan (Kelompok 2 — 23-GAB-02)**: Topologi **Opsi 4 — Leaf-Spine Data Center (`Sultan et al., 2020`, `arXiv:2009.08492`)** sudah didaftarkan kepada dosen dan dibakukan pada konfigurasi **4 Spine (`s1..s4`) × 3 Leaf (`s5..s7`) = 7 switch, 12 link + 6 host (`h1..h6`)** dengan **POX Controller (`OpenFlow10`, port `6633`)**. Lihat pembagian jobdesk 6 anggota serta timeline sprint mingguan di [`docs/team_jobdesk_leaf_spine.md`](./team_jobdesk_leaf_spine.md) dan katalog lengkap di [`docs/topology_recommendations.md`](./topology_recommendations.md).
 
 ---
 
@@ -39,21 +39,21 @@ Dokumen ini disusun untuk membantu kelompok memilih **topologi jaringan (minimal
 
 ---
 
-## 2. Draf Tabel Pemetaan Node Terpilih (Tabel I pada Laporan — Opsi 4: Leaf-Spine)
+## 2. Draf Tabel Pemetaan Node Terpilih (Tabel I pada Laporan — Opsi 4: Leaf-Spine 4×3)
 
-Mengacu pada **Section III.A** *Sultan et al. (`arXiv:2009.08492`, 2020)* (**5 Spine + 3 Leaf = 8 switch, 15 link**; catatan: *Fig. 1* paper asli hanya menampilkan 2 Leaf, sedangkan *Section III.A* mengimplementasikan 5 Spine & 3 Leaf). Draf berikut siap dipindahkan ke `report/tabel-1-pemetaan.md` sebelum menulis skrip Mininet di `topology/`:
+Mengacu pada **Section III.A & IV** *Sultan et al. (`arXiv:2009.08492`, 2020)* (diadopsi **4 Spine + 3 Leaf = 7 switch, 12 link**; catatan: *Fig. 1* paper asli hanya menampilkan 2 Leaf, *Section III.A* memakai 5 Spine & 3 Leaf, dan *Section IV* membahas pengurangan Spine berlatensi rendah). Rincian lengkap tersimpan di `report/tabel-1-pemetaan.md`:
 
 | Node pada Topologi Asli (*Sultan et al., 2020*) | Switch / Host Mininet | Keterangan |
 | :--- | :--- | :--- |
-| `Spine Switch 1` (*switch0*) | `s1` | Dipertahankan sebagai *Spine-1* (terhubung ke `s6`, `s7`, `s8`) |
-| `Spine Switch 2` (*switch1*) | `s2` | Dipertahankan sebagai *Spine-2* (terhubung ke `s6`, `s7`, `s8`) |
-| `Spine Switch 3` (*switch2*) | `s3` | Dipertahankan sebagai *Spine-3* (terhubung ke `s6`, `s7`, `s8`) |
-| `Spine Switch 4` (*switch3*) | `s4` | Dipertahankan sebagai *Spine-4* (terhubung ke `s6`, `s7`, `s8`) |
-| `Spine Switch 5` (*switch4*) | `s5` | Dipertahankan sebagai *Spine-5* (terhubung ke `s6`, `s7`, `s8`) |
-| `Leaf Node 1` (Sec. III.A) | `s6` | Dipertahankan sebagai *Leaf-1* |
-| `Leaf Node 2` (Sec. III.A) | `s7` | Dipertahankan sebagai *Leaf-2* |
-| `Leaf Node 3` (Sec. III.A) | `s8` | Dipertahankan sebagai *Leaf-3* (menjaga konsistensi Sec. III.A: 5 Spine + 3 Leaf = 8 switch) |
-| `—` | `h1, h2` (`s6`); `h3, h4` (`s7`); `h5, h6` (`s8`) | Host tambahan (2 host per Leaf) untuk server/client pengujian QoS East-West & *background traffic* |
+| `Spine Switch 1` (*switch0*) | `s1` | Dipertahankan sebagai *Spine-1* (terhubung ke `s5`, `s6`, `s7`) |
+| `Spine Switch 2` (*switch1*) | `s2` | Dipertahankan sebagai *Spine-2* (terhubung ke `s5`, `s6`, `s7`) |
+| `Spine Switch 3` (*switch2*) | `s3` | Dipertahankan sebagai *Spine-3* (terhubung ke `s5`, `s6`, `s7`) |
+| `Spine Switch 4` (*switch3*) | `s4` | Dipertahankan sebagai *Spine-4* (terhubung ke `s5`, `s6`, `s7`) |
+| `Spine Switch 5` (*switch4*) | `—` *(Disederhanakan)* | Disederhanakan menjadi 4 Spine × 3 Leaf = 7 switch (12 link), selaras analisis *spine removal* Sec. IV & tetap ≥ 5 switch |
+| `Leaf Node 1` (Sec. III.A) | `s5` | Dipertahankan sebagai *Leaf-1* |
+| `Leaf Node 2` (Sec. III.A) | `s6` | Dipertahankan sebagai *Leaf-2* |
+| `Leaf Node 3` (Sec. III.A) | `s7` | Dipertahankan sebagai *Leaf-3* (menjaga konsistensi Sec. III.A 3-Leaf) |
+| `—` | `h1, h2` (`s5`); `h3, h4` (`s6`); `h5, h6` (`s7`) | Host tambahan (2 host per Leaf) untuk server/client pengujian QoS East-West & *background traffic* |
 
 ---
 
@@ -68,6 +68,7 @@ Berikut daftar referensi awal yang dapat langsung dicek, diunduh, dan dikutip se
 5. **A. D. İpek, M. Cicioğlu, dan A. Çalhan**, “Enhancing video transmission with machine learning based routing in software-defined networks,” *arXiv preprint arXiv:2409.10512*, 2024. [Online]. Tersedia: `https://arxiv.org/pdf/2409.10512` *(Open-Access PDF: NSFNET 14-switch, Mininet, OpenFlow, iperf3)*.
 6. **B. G. Assefa dan Ö. Özkasap**, “MER-SDN: Machine learning framework for traffic aware energy efficient routing in SDN,” *arXiv preprint arXiv:1909.08074*, 2019. [Online]. Tersedia: `https://arxiv.org/pdf/1909.08074` *(Open-Access PDF: SNDlib topologies pada Mininet)*.
 7. **Ryu SDN Framework Community**, *Ryu SDN Framework Documentation (OpenFlow 1.3)*, 2023. [Online]. Tersedia: `https://ryu.readthedocs.io/` *(Dokumentasi resmi open-access)*.
+8. **M. McCauley / NOXRepo**, *POX SDN Controller Documentation & Source Repository*, 2023. [Online]. Tersedia: `https://github.com/noxrepo/pox` *(Dokumentasi & kode sumber resmi open-access untuk controller POX OpenFlow 1.0)*.
 8. **Open vSwitch Project**, *Open vSwitch Documentation (`ovs-ofctl` & OpenFlow)*, 2024. [Online]. Tersedia: `https://docs.openvswitch.org/` *(Dokumentasi resmi open-access)*.
 9. **ITU-T Recommendation G.114**, *One-way transmission time*, International Telecommunication Union, Geneva, 2003. *(Standar acuan analisis batas delay QoS)*.
 10. **ETSI TS 101 329-5 (TIPHON)**, *Telecommunications and Internet Protocol Harmonization Over Networks (TIPHON); Quality of Service (QoS) measurement methodologies*, European Telecommunications Standards Institute, 2000. *(Standar acuan kategori nilai Delay, Jitter, Packet Loss, dan Throughput pada Bagian IV.C)*.

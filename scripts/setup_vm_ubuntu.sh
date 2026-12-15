@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Setup Otomatis Lingkungan VM Ubuntu (20.04 / 22.04 / 24.04 LTS)
-# Tugas Besar SDN — Kelompok 2 (23-GAB-02) | Topologi Opsi 4: Leaf-Spine 5x3
+# Tugas Besar SDN — Kelompok 2 (23-GAB-02) | Topologi Leaf-Spine 4x3 + POX (OpenFlow 1.0)
 #
 # Fitur:
 # 1. Instalasi Mininet, Open vSwitch, iperf3, tshark (non-interaktif)
-# 2. Instalasi Ryu Controller v4.34 di lingkungan Python 3.9 terisolasi
-#    (/opt/ryu-venv) agar bebas error eventlet/setuptools/tinyrpc di Ubuntu 22.04/24.04
-# 3. Smoke-test seluruh komponen termasuk modul ryu.app.simple_switch_stp_13
+# 2. Instalasi POX Controller (noxrepo/pox, branch Python 3 halosaur/gar) di
+#    lingkungan Python 3.9 terisolasi (/opt/pox-venv) agar bebas error kompatibilitas
+#    Python 3.12 pada Ubuntu 24.04 LTS, lengkap dengan wrapper global /usr/local/bin/pox
+# 3. Smoke-test seluruh komponen termasuk modul POX (discovery, spanning_tree, l2_learning)
 # 4. Ekspor otomatis spesifikasi nyata VM ke results/raw/vm_env_info.txt (untuk Tabel II)
 # ==============================================================================
 
@@ -24,7 +25,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENV_OUT_FILE="${REPO_ROOT}/results/raw/vm_env_info.txt"
 
 echo -e "${BLUE}======================================================================${NC}"
-echo -e "${BLUE} [Tahap 1] Setup VM Ubuntu — Tugas Besar SDN Kelompok 2 (23-GAB-02)   ${NC}"
+echo -e "${BLUE} [Tahap 1] Setup VM Ubuntu — Kelompok 2 (23-GAB-02) | POX + Leaf-Spine 4x3 ${NC}"
 echo -e "${BLUE}======================================================================${NC}"
 
 # ------------------------------------------------------------------------------
@@ -52,11 +53,11 @@ echo -e "${YELLOW}      Mengaktifkan service openvswitch-switch...${NC}"
 sudo systemctl enable --now openvswitch-switch
 
 # ------------------------------------------------------------------------------
-# 2. Instalasi Ryu Controller v4.34 pada Python 3.9 Terisolasi (/opt/ryu-venv)
+# 2. Instalasi POX Controller (/opt/pox) dengan Python 3.9 Terisolasi (/opt/pox-venv)
 # ------------------------------------------------------------------------------
-echo -e "\n${YELLOW}[2/4] Menyiapkan lingkungan Python 3.9 terisolasi untuk Ryu Controller...${NC}"
+echo -e "\n${YELLOW}[2/4] Menyiapkan POX Controller (/opt/pox) & Python 3.9 terisolasi (/opt/pox-venv)...${NC}"
 
-if ! command -v uv >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/uv" ]; then
+if ! command -v uv >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/uv" ] && [ ! -x "${HOME}/.cargo/bin/uv" ]; then
     echo "      Mengunduh manajer Python ringan (uv)..."
     curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
@@ -69,58 +70,59 @@ fi
 sudo mkdir -p /opt/uv-python
 sudo env UV_PYTHON_INSTALL_DIR=/opt/uv-python "${UV_BIN}" python install 3.9
 
-if [ ! -x "/opt/ryu-venv/bin/python" ]; then
-    sudo env UV_PYTHON_INSTALL_DIR=/opt/uv-python "${UV_BIN}" venv --python 3.9 --seed /opt/ryu-venv
+if [ ! -x "/opt/pox-venv/bin/python" ]; then
+    sudo env UV_PYTHON_INSTALL_DIR=/opt/uv-python "${UV_BIN}" venv --python 3.9 /opt/pox-venv
 fi
 
-echo "      Menginstal paket kompatibilitas terkunci untuk Ryu 4.34..."
-sudo /opt/ryu-venv/bin/pip install --upgrade \
-    "pip<24.1" \
-    "setuptools==57.5.0" \
-    "wheel==0.37.1"
+echo "      Mengkloning / memperbarui repositori noxrepo/pox ke /opt/pox..."
+if [ ! -d "/opt/pox/.git" ]; then
+    sudo git clone https://github.com/noxrepo/pox.git /opt/pox
+else
+    sudo git -C /opt/pox fetch --all --prune
+fi
 
-sudo /opt/ryu-venv/bin/pip install --no-build-isolation \
-    "six==1.16.0" \
-    "greenlet>=1.1.0,<2.0.0" \
-    "dnspython==1.16.0" \
-    "eventlet==0.30.2" \
-    "msgpack==1.0.5" \
-    "netaddr==0.8.0" \
-    "oslo.config==8.8.0" \
-    "ovs==2.17.9" \
-    "routes==2.5.1" \
-    "tinyrpc==1.0.4" \
-    "webob==1.8.7" \
-    "ryu==4.34"
+if sudo git -C /opt/pox rev-parse --verify origin/halosaur >/dev/null 2>&1; then
+    sudo git -C /opt/pox checkout -B halosaur origin/halosaur
+elif sudo git -C /opt/pox rev-parse --verify origin/gar >/dev/null 2>&1; then
+    sudo git -C /opt/pox checkout -B gar origin/gar
+fi
 
-sudo chmod -R a+rX /opt/uv-python /opt/ryu-venv
-sudo ln -sf /opt/ryu-venv/bin/ryu-manager /usr/local/bin/ryu-manager
-sudo ln -sf /opt/ryu-venv/bin/ryu /usr/local/bin/ryu
+sudo chmod -R a+rX /opt/uv-python /opt/pox-venv /opt/pox
+
+sudo tee /usr/local/bin/pox >/dev/null <<'WRAPPER'
+#!/usr/bin/env bash
+exec /opt/pox-venv/bin/python /opt/pox/pox.py "$@"
+WRAPPER
+sudo chmod +x /usr/local/bin/pox
 
 # ------------------------------------------------------------------------------
-# 3. Smoke-Test Seluruh Komponen & Modul STP OpenFlow 1.3
+# 3. Smoke-Test Seluruh Komponen & Modul POX STP OpenFlow 1.0
 # ------------------------------------------------------------------------------
 echo -e "\n${YELLOW}[3/4] Menjalankan verifikasi (smoke-test) komponen SDN...${NC}"
 
 MN_VER="$(mn --version 2>&1 | head -n 1 | tr -d '\r')"
 OVS_VER="$(ovs-vsctl --version 2>&1 | head -n 1 | tr -d '\r')"
-RYU_VER="$(ryu-manager --version 2>&1 | head -n 1 | tr -d '\r')"
-PY_RYU_VER="$(/opt/ryu-venv/bin/python --version 2>&1 | tr -d '\r')"
+PY_POX_VER="$(/opt/pox-venv/bin/python --version 2>&1 | tr -d '\r')"
+POX_BRANCH="$(git -C /opt/pox rev-parse --abbrev-ref HEAD 2>&1 | tr -d '\r')"
+POX_COMMIT="$(git -C /opt/pox rev-parse --short HEAD 2>&1 | tr -d '\r')"
 IPERF_VER="$(iperf3 --version 2>&1 | head -n 1 | tr -d '\r')"
 TSHARK_VER="$(tshark --version 2>&1 | head -n 1 | tr -d '\r')"
 PING_VER="$(ping -V 2>&1 | head -n 1 | tr -d '\r')"
 
-/opt/ryu-venv/bin/python -c "
-import ryu.app.simple_switch_stp_13
-import ryu.ofproto.ofproto_v1_3
-print('      [PASS] Modul ryu.app.simple_switch_stp_13 & OpenFlow 1.3 berhasil dimuat.')
+/opt/pox-venv/bin/python -c "
+import sys
+sys.path.insert(0, '/opt/pox')
+import pox.openflow.discovery
+import pox.openflow.spanning_tree
+import pox.forwarding.l2_learning
+print('      [PASS] Modul POX (discovery, spanning_tree, l2_learning) berhasil dimuat.')
 "
 
-echo "      [PASS] Mininet      : ${MN_VER}"
-echo "      [PASS] Open vSwitch : ${OVS_VER}"
-echo "      [PASS] Ryu Manager  : ${RYU_VER} (${PY_RYU_VER})"
-echo "      [PASS] iperf3       : ${IPERF_VER}"
-echo "      [PASS] tshark       : ${TSHARK_VER}"
+echo "      [PASS] Mininet        : ${MN_VER}"
+echo "      [PASS] Open vSwitch   : ${OVS_VER}"
+echo "      [PASS] POX Controller : branch ${POX_BRANCH} (${POX_COMMIT}), ${PY_POX_VER}"
+echo "      [PASS] iperf3         : ${IPERF_VER}"
+echo "      [PASS] tshark         : ${TSHARK_VER}"
 
 # ------------------------------------------------------------------------------
 # 4. Ekspor Spesifikasi Nyata VM untuk Tabel II (results/raw/vm_env_info.txt)
@@ -149,7 +151,7 @@ fi
 mkdir -p "$(dirname "${ENV_OUT_FILE}")"
 
 cat <<EOF > "${ENV_OUT_FILE}"
-# Spesifikasi Nyata Lingkungan VM Pengujian (Otomatis Terekan)
+# Spesifikasi Nyata Lingkungan VM Pengujian (Otomatis Terekam)
 # Waktu Pengambilan : $(date -Iseconds)
 
 ## A. Output Mentah Versi Perangkat Lunak
@@ -158,7 +160,8 @@ cat <<EOF > "${ENV_OUT_FILE}"
 - Hypervisor     : ${VIRT_TYPE} (${VCPU_CNT} vCPU, ${RAM_TOTAL} RAM)
 - Mininet        : ${MN_VER}
 - Open vSwitch   : ${OVS_VER}
-- Ryu Controller : ${RYU_VER} (${PY_RYU_VER}, OpenFlow 1.3 + simple_switch_stp_13)
+- POX Controller : branch ${POX_BRANCH} @ ${POX_COMMIT} (${PY_POX_VER}, OpenFlow 1.0 port 6633)
+- Modul POX      : openflow.discovery, openflow.spanning_tree (--no-flood --hold-down), forwarding.l2_learning
 - ping           : ${PING_VER}
 - iperf3         : ${IPERF_VER}
 - tshark         : ${TSHARK_VER}
@@ -168,15 +171,17 @@ cat <<EOF > "${ENV_OUT_FILE}"
 | :--- | :--- |
 | Sistem operasi / VM | ${OS_PRETTY} (${KERNEL_VER}, ${ARCH_VER}) pada ${VIRT_TYPE} (${VCPU_CNT} vCPU, RAM ${RAM_TOTAL}) |
 | Mininet | Mininet ${MN_VER} |
-| Open vSwitch | ${OVS_VER} (Protokol OpenFlow 1.3) |
-| Controller | Ryu SDN Framework (${RYU_VER}, ${PY_RYU_VER}) — aplikasi \`ryu.app.simple_switch_stp_13\` |
+| Open vSwitch | ${OVS_VER} (Protokol OpenFlow 1.0) |
+| Controller | POX SDN Controller (branch \`${POX_BRANCH}\` @ \`${POX_COMMIT}\`, ${PY_POX_VER}, TCP port \`6633\`) — modul \`openflow.discovery\`, \`openflow.spanning_tree\` (\`--no-flood --hold-down\`), dan \`forwarding.l2_learning\` |
 | Alat ukur | \`ping\` (${PING_VER}), \`${IPERF_VER}\`, \`${TSHARK_VER}\` (Wireshark CLI) |
 EOF
 
 echo -e "${GREEN}======================================================================${NC}"
-echo -e "${GREEN} [OK] Seluruh komponen Mininet, OVS, Ryu (OpenFlow 1.3 STP), iperf3,  ${NC}"
+echo -e "${GREEN} [OK] Seluruh komponen Mininet, OVS, POX (OpenFlow 1.0 STP), iperf3,  ${NC}"
 echo -e "${GREEN}      dan tshark siap digunakan!                                      ${NC}"
 echo -e "${GREEN}======================================================================${NC}"
+echo -e "Contoh menjalankan POX STP untuk Tahap 2:"
+echo -e "  ${YELLOW}pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning${NC}"
 echo -e "File data Tabel II tersimpan di: ${BLUE}${ENV_OUT_FILE}${NC}"
 echo -e "Salin isi file tersebut ke chat atau jalankan git add/commit/push dari VM"
 echo -e "agar Tabel II terkunci dan kita lanjut ke Tahap 2 (custom_topo.py)."

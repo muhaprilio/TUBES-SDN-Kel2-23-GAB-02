@@ -7,18 +7,18 @@
 
 ## 1. Gambaran Keseluruhan Proyek (*Big Picture*)
 
-Secara sederhana, tujuan tugas besar kita adalah **membangun miniatur jaringan Data Center (arsitektur Leaf-Spine)** di dalam emulator **Mininet (VM Linux)**, mengendalikannya secara terpusat memakai **Ryu Controller**, mengujinya dengan **4 skenario beban trafik QoS**, lalu menuangkan seluruh hasilnya ke dalam **Paper Konferensi IEEE (6–8 halaman)** dan **Presentasi 15 menit (+ 5 menit tanya jawab)**.
+Secara sederhana, tujuan tugas besar kita adalah **membangun miniatur jaringan Data Center (arsitektur Leaf-Spine)** di dalam emulator **Mininet (VM Linux)**, mengendalikannya secara terpusat memakai **POX Controller**, mengujinya dengan **4 skenario beban trafik QoS**, lalu menuangkan seluruh hasilnya ke dalam **Paper Konferensi IEEE (6–8 halaman)** dan **Presentasi 15 menit (+ 5 menit tanya jawab)**.
 
 ### Kenapa Kita Tidak Menyalin 1:1 Paper Referensi?
 Paper *Sultan et al. (2020)* kita jadikan **titik awal topologi**, tetapi ada **4 pembeda utama** yang menjadi kontribusi kelompok kita:
-1. **Controller Lebih Modern & Ringan**: Paper asli memakai **POX** ditambah Kafka & Machine Learning (LSTM). Kelompok kita menggantinya menjadi **Ryu Controller (OpenFlow 1.3)** dengan fitur **Spanning Tree (`simple_switch_stp_13`)** agar bebas *broadcast storm* dan ringan dijalankan di VM.
+1. **Control Plane Deterministik & Ringan**: Paper asli memakai **POX** ditambah Kafka & Machine Learning (LSTM). Kelompok kita menjalankan **POX Controller (OpenFlow 1.0)** murni dengan fitur **Spanning Tree (`openflow.discovery` + `openflow.spanning_tree` + `forwarding.l2_learning`)** agar bebas *broadcast storm*, ringan dijalankan di VM, dan dapat diaudit via `ovs-ofctl -O OpenFlow10 dump-flows`.
 2. **Pengukuran QoS Empiris Lengkap (4 Metrik)**: Paper asli hanya menampilkan grafik prediksi *latency*. Kelompok kita mengukur langsung **Delay** (`ping`), **Throughput TCP** (`iperf3`), serta **Jitter & Packet Loss UDP** (`iperf3 -u`), masing-masing **minimal 3× pengulangan**, lalu menilainya memakai standar **ITU-T G.114** dan **ETSI TIPHON**.
 3. **4 Skenario Uji Terkontrol (Termasuk Perbandingan QoS HTB)**:
    - **Skenario 1 (Baseline)**: Kondisi normal tanpa gangguan.
    - **Skenario 2A (Background Traffic — Tanpa QoS)**: Jaringan dipadati trafik lain tanpa pembatasan.
-   - **Skenario 2B (Background Traffic + Antrean QoS HTB)**: Kondisi padat yang sama, tetapi trafik utama dilindungi antrean prioritas HTB di Open vSwitch (untuk membuktikan perbedaan *Tanpa QoS vs Dengan QoS*).
-   - **Skenario 3 (Link/Spine Failure + Waktu Pemulihan)**: Salah satu kabel/link Spine aktif diputus saat trafik berjalan untuk membuktikan ketahanan jalur cadangan & mengukur waktu pemulihan (*recovery time*).
-4. **Pembakuan Topologi**: Paper asli menampilkan 2 Leaf pada gambar (*Fig. 1*) tetapi menyebut **5 Spine & 3 Leaf** di teks (*Section III.A*). Kelompok kita membakukan versi **5 Spine × 3 Leaf = 8 Switch (15 link)** ditambah **6 Host** (2 host per Leaf) agar memenuhi syarat minimal 5 switch dan rapi untuk pengujian paralel.
+   - **Skenario 2B (Background Traffic + Antrean QoS HTB)**: Kondisi padat yang sama, tetapi trafik utama dilindungi antrean prioritas HTB (`enqueue`) di Open vSwitch (untuk membuktikan perbedaan *Tanpa QoS vs Dengan QoS*).
+   - **Skenario 3 (Link/Spine Failure + Waktu Pemulihan)**: Salah satu kabel/link Spine aktif (`link s5 s1 down`) diputus saat trafik berjalan untuk membuktikan ketahanan jalur cadangan & mengukur waktu pemulihan (*recovery time*).
+4. **Pembakuan Topologi**: Paper asli menampilkan 2 Leaf pada gambar (*Fig. 1*), menyebut 5 Spine & 3 Leaf di *Section III.A*, serta menganalisis pengurangan node Spine di *Section IV*. Kelompok kita membakukan versi **4 Spine × 3 Leaf = 7 Switch (12 link)** ditambah **6 Host** (2 host per Leaf) agar tetap memenuhi syarat minimal 5 switch dan rapi untuk pengujian paralel.
 
 ---
 
@@ -27,15 +27,15 @@ Paper *Sultan et al. (2020)* kita jadikan **titik awal topologi**, tetapi ada **
 ```mermaid
 flowchart LR
     A1["Anggota 1\nTopologi Mininet,\nTabel I, pingall & Flow Table"]
-    A2["Anggota 2\nVM Utama, Ryu STP,\nOVS HTB QoS & Tabel II"]
+    A2["Anggota 2\nVM Utama, POX STP,\nOVS HTB QoS & Tabel II"]
     A3["Anggota 3\nJalankan 4 Skenario QoS\n(Min. 3x Pengulangan)"]
     A4["Anggota 4\nOlah Rata-rata Tabel III,\n4 Grafik & Analisis TIPHON"]
     A5["Anggota 5\nDiagram Topologi,\nBab II & Referensi IEEE"]
     A6["Anggota 6\nBab I, Satukan Paper Word/PDF,\nSlide 15 Menit & File ZIP"]
 
-    A1 <-->|"Cocokkan Mininet + Ryu"| A2
+    A1 <-->|"Cocokkan Mininet + POX"| A2
     A1 -->|"Kirim Skrip Topologi via WA"| A3
-    A2 -->|"Kirim Setting Ryu & HTB via WA"| A3
+    A2 -->|"Kirim Setting POX & HTB via WA"| A3
     A3 -->|"Kirim Log Mentah (.txt) via WA"| A4
     A1 -->|"Kirim Bab III.A, IV.A & Screenshot"| A6
     A2 -->|"Kirim Tabel II & Bab III.B"| A6
@@ -49,12 +49,12 @@ flowchart LR
 ## 2. Acuan Nama Node & IP Bersama (Wajib Sama di Semua Anggota)
 
 Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak saling bentrok, seluruh anggota wajib memakai penamaan berikut:
-- **5 Switch Spine**: `s1` (`Spine-1`), `s2` (`Spine-2`), `s3` (`Spine-3`), `s4` (`Spine-4`), `s5` (`Spine-5`).
-- **3 Switch Leaf**: `s6` (`Leaf-1`), `s7` (`Leaf-2`), `s8` (`Leaf-3`) — setiap Leaf terhubung ke seluruh 5 Spine (total **15 link**).
+- **4 Switch Spine**: `s1` (`Spine-1`), `s2` (`Spine-2`), `s3` (`Spine-3`), `s4` (`Spine-4`).
+- **3 Switch Leaf**: `s5` (`Leaf-1`), `s6` (`Leaf-2`), `s7` (`Leaf-3`) — setiap Leaf terhubung ke seluruh 4 Spine (total **12 link**).
 - **6 Host (2 Host per Leaf)**:
-  - `h1` (`10.0.0.1`) dan `h2` (`10.0.0.2`) terhubung ke `s6` (`Leaf-1`)
-  - `h3` (`10.0.0.3`) dan `h4` (`10.0.0.4`) terhubung ke `s7` (`Leaf-2`)
-  - `h5` (`10.0.0.5`) dan `h6` (`10.0.0.6`) terhubung ke `s8` (`Leaf-3`)
+  - `h1` (`10.0.0.1`) dan `h2` (`10.0.0.2`) terhubung ke `s5` (`Leaf-1`)
+  - `h3` (`10.0.0.3`) dan `h4` (`10.0.0.4`) terhubung ke `s6` (`Leaf-2`)
+  - `h5` (`10.0.0.5`) dan `h6` (`10.0.0.6`) terhubung ke `s7` (`Leaf-3`)
 - **Pasangan Pengujian Utama**:
   - **Aliran Uji Utama**: `h1` (Client di Leaf-1) → `h5` (Server di Leaf-3)
   - **Aliran Trafik Latar (*Background Traffic* Skenario 2A & 2B)**: `h2 → h6` dan `h3 → h4`
@@ -68,46 +68,46 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 ---
 
 ### Anggota 1 — Perancang Topologi Mininet & Bukti Konektivitas
-- **Inti Peran**: Membangun bentuk jaringan 8 switch & 6 host di Mininet, lalu membuktikan semua host saling terhubung dan aturan alir (*flow table*) sudah tercatat.
-- **Terima Bahan Dari**: Desain gambar topologi dari **Anggota 5** (untuk menyamakan label) dan controller Ryu dari **Anggota 2**.
+- **Inti Peran**: Membangun bentuk jaringan 7 switch & 6 host di Mininet, lalu membuktikan semua host saling terhubung dan aturan alir (*flow table*) sudah tercatat.
+- **Terima Bahan Dari**: Desain gambar topologi dari **Anggota 5** (untuk menyamakan label) dan controller POX dari **Anggota 2**.
 - **Langkah Kerja**:
-  1. **Minggu 1**: Susun **Tabel I (Pemetaan Node)** di Word (jelaskan 5 Spine `s1..s5`, 3 Leaf `s6..s8`, 6 Host `h1..h6`, serta catatan perbedaan 2 Leaf di *Fig. 1* vs 3 Leaf di *Section III.A* paper asli).
-  2. **Minggu 1**: Siapkan **VM Linux cadangan** (supaya tim tidak bergantung pada 1 laptop saja) dan buat **skrip Python Mininet** berisi 8 switch, 15 link dengan batasan bandwidth & delay (`TCLink`), dan 6 host.
-  3. **Minggu 1 Akhir**: Jalankan topologi bersama Ryu dari Anggota 2, pastikan perintah `pingall` menghasilkan **0% dropped**, lalu ambil tangkapan layar `pingall` dan hasil perintah `ovs-ofctl -O OpenFlow13 dump-flows` (simpan juga teksnya).
+  1. **Minggu 1**: Susun **Tabel I (Pemetaan Node)** di Word (jelaskan 4 Spine `s1..s4`, 3 Leaf `s5..s7`, 6 Host `h1..h6`, serta klarifikasi perbedaan *Fig. 1* vs *Section III.A & IV* paper asli).
+  2. **Minggu 1**: Siapkan **VM Linux cadangan** (supaya tim tidak bergantung pada 1 laptop saja) dan buat **skrip Python Mininet** berisi 7 switch, 12 link dengan batasan bandwidth & delay (`TCLink`), dan 6 host.
+  3. **Minggu 1 Akhir**: Jalankan topologi bersama POX dari Anggota 2, pastikan perintah `pingall` menghasilkan **0% dropped**, lalu ambil tangkapan layar `pingall` dan hasil perintah `ovs-ofctl -O OpenFlow10 dump-flows` (simpan juga teksnya).
   4. **Minggu 1–2**: Tulis naskah **Bagian III.A (Sumber & Rancangan Topologi)** dan **Bagian IV.A (Penjelasan Hasil `pingall` & Isi Flow Table)**.
 - **Kirim ke Grup WA (untuk A2, A3, & A6)**:
   - `A1_Topologi_LeafSpine.py` (skrip Mininet)
   - `A1_Screenshot_Pingall.png` & `A1_Screenshot_DumpFlows.png` + `A1_FlowTable.txt`
   - `A1_Tabel1_Bab3A_Bab4A.docx`
-- **Bekal Tanya Jawab Dosen**: Pahami alasan memakai 5 Spine × 3 Leaf (8 switch) dan arti kolom dasar pada `dump-flows` (`in_port`, `dl_dst`, `actions=output`).
+- **Bekal Tanya Jawab Dosen**: Pahami alasan memakai 4 Spine × 3 Leaf (7 switch) dan arti kolom dasar pada `dump-flows` (`in_port`, `dl_dst`, `actions=output`).
 
 ---
 
-### Anggota 2 — Pengelola VM Utama, Ryu Controller STP & OVS HTB QoS
-- **Inti Peran**: Mengatur "otak" jaringan (Ryu Controller OpenFlow 1.3), mencegah terjadinya looping paket (*broadcast storm*), serta menyiapkan aturan antrean QoS HTB dan skenario putus kabel.
+### Anggota 2 — Pengelola VM Utama, POX Controller STP & OVS HTB QoS
+- **Inti Peran**: Mengatur "otak" jaringan (POX Controller OpenFlow 1.0), mencegah terjadinya looping paket (*broadcast storm*), serta menyiapkan aturan antrean QoS HTB dan skenario putus kabel.
 - **Terima Bahan Dari**: Skrip topologi Mininet dari **Anggota 1**.
 - **Langkah Kerja**:
-  1. **Minggu 1**: Siapkan **VM Linux utama** (Ubuntu / Mininet VM) terpasang Mininet, Open vSwitch, Ryu, `iperf3`, dan `tshark`. Catat versi asli tiap software ke **Tabel II (Spesifikasi Lingkungan Pengujian)**.
-  2. **Minggu 1**: Jalankan **Ryu Controller (`simple_switch_stp_13`)** pada OpenFlow 1.3 bersama topologi dari Anggota 1 hingga bebas loop dan `pingall` berhasil penuh.
-  3. **Minggu 1 Akhir**: Siapkan skrip/perintah **OVS HTB QoS Queue** untuk **Skenario 2B** (membatasi trafik latar dan menjaga jatah bandwidth trafik utama `h1 → h5`), serta pastikan link Spine aktif mana yang diputus untuk **Skenario 3** (`link s6 s1 down` atau link aktif sesuai STP).
+  1. **Minggu 1**: Siapkan **VM Linux utama** (Ubuntu / Mininet VM) terpasang Mininet, Open vSwitch, POX, `iperf3`, dan `tshark`. Catat versi asli tiap software ke **Tabel II (Spesifikasi Lingkungan Pengujian)**.
+  2. **Minggu 1**: Jalankan **POX Controller (`openflow.discovery + openflow.spanning_tree + forwarding.l2_learning`)** pada OpenFlow 1.0 bersama topologi dari Anggota 1 hingga bebas loop dan `pingall` berhasil penuh.
+  3. **Minggu 1 Akhir**: Siapkan skrip/perintah **OVS HTB QoS Queue (`enqueue`)** untuk **Skenario 2B** (membatasi trafik latar dan menjaga jatah bandwidth trafik utama `h1 → h5`), serta pastikan link Spine aktif mana yang diputus untuk **Skenario 3** (`link s5 s1 down` atau link aktif sesuai STP).
   4. **Minggu 1–2**: Tulis naskah **Bagian III.B (Lingkungan Pengujian)** dan dampingi Anggota 3 saat menjalankan Skenario 2B dan Skenario 3.
 - **Kirim ke Grup WA (untuk A1, A3, & A6)**:
-  - `A2_Controller_Ryu_dan_HTB.zip` (berisi skrip/perintah Ryu & OVS HTB)
+  - `A2_Controller_POX_dan_HTB.zip` (berisi skrip/perintah POX & OVS HTB)
   - `A2_Tabel2_Bab3B.docx`
-- **Bekal Tanya Jawab Dosen**: Pahami alasan wajib memakai Spanning Tree (`simple_switch_stp_13`) pada topologi Leaf-Spine dan bagaimana antrean HTB bekerja melindungi trafik prioritas.
+- **Bekal Tanya Jawab Dosen**: Pahami alasan wajib memakai Spanning Tree (`openflow.spanning_tree`) pada topologi Leaf-Spine dan bagaimana antrean HTB (`enqueue`) bekerja melindungi trafik prioritas.
 
 ---
 
 ### Anggota 3 — Eksekutor Pengujian QoS (4 Skenario × 3 Pengulangan)
 - **Inti Peran**: Menjalankan eksperimen `ping` dan `iperf3` secara rapi dan konsisten untuk mengumpulkan seluruh bukti data mentah.
-- **Terima Bahan Dari**: Skrip topologi (**Anggota 1**) dan konfigurasi Ryu + HTB QoS (**Anggota 2**).
+- **Terima Bahan Dari**: Skrip topologi (**Anggota 1**) dan konfigurasi POX + HTB QoS (**Anggota 2**).
 - **Langkah Kerja**:
   1. **Minggu 1**: Sepakati durasi pengujian (mis. `iperf3` 15 detik, `ping` 30 paket, target rate UDP) bersama Anggota 1, 2, dan 4. Siapkan skrip/urutan perintah uji lalu lakukan **uji coba (*dry-run*) 1×** untuk memastikan hasil teks log bersih dan mudah dibaca Anggota 4.
   2. **Minggu 2**: Jalankan pengambilan data penuh **minimal 3× pengulangan (`Run 1`, `Run 2`, `Run 3`)** dengan jeda 3–5 detik antar-run untuk keempat skenario:
      - **Skenario 1**: Baseline (`h1 → h5`)
      - **Skenario 2A**: Background Traffic Tanpa QoS (`h1 → h5` + `h2 → h6` & `h3 → h4`)
      - **Skenario 2B**: Background Traffic + OVS HTB QoS *(dibantu Anggota 2)*
-     - **Skenario 3**: Link/Spine Failure (`link s6 s1 down` saat trafik berjalan + ukur waktu pemulihan pakai `ping -i 0.2`)
+     - **Skenario 3**: Link/Spine Failure (`link s5 s1 down` saat trafik berjalan + ukur waktu pemulihan pakai `ping -i 0.2`)
   3. **Minggu 2**: Pastikan setiap skenario punya file teks log mentah untuk **Delay (`ping`)**, **Throughput TCP (`iperf3`)**, dan **Jitter + Packet Loss UDP (`iperf3 -u`)**.
   4. **Minggu 2**: Tulis naskah **Bagian III.C (Skenario Pengujian)** yang menjelaskan peran server/client, perintah, durasi, dan 3× pengulangan.
 - **Kirim ke Grup WA (untuk A4 & A6)**:
@@ -136,12 +136,12 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 ### Anggota 5 — Desainer Diagram, Penulis Tinjauan Pustaka & Referensi IEEE
 *(Bisa langsung mulai bekerja di Minggu 1 tanpa perlu menunggu VM selesai)*
 - **Inti Peran**: Membuat visual topologi yang rapi dan menyusun fondasi teori + daftar referensi jurnal ilmiah format IEEE.
-- **Terima Bahan Dari**: Kesepakatan penamaan node (`s1..s8`, `h1..h6`) dan paper sumber `arXiv:2009.08492`.
+- **Terima Bahan Dari**: Kesepakatan penamaan node (`s1..s7`, `h1..h6`) dan paper sumber `arXiv:2009.08492`.
 - **Langkah Kerja**:
-  1. **Minggu 1**: Ambil gambar topologi asli dari paper *Sultan et al. (2020)* sebagai **Gbr. 1**, lalu gambar ulang rancangan topologi kelompok (**5 Spine × 3 Leaf + 6 Host + IP**) di **draw.io / Visio / Canva** sebagai **Gbr. 2**.
+  1. **Minggu 1**: Ambil gambar topologi asli dari paper *Sultan et al. (2020)* sebagai **Gbr. 1**, lalu gambar ulang rancangan topologi kelompok (**4 Spine × 3 Leaf + 6 Host + IP**) di **draw.io / Visio / Canva** sebagai **Gbr. 2**.
   2. **Minggu 1**: Tulis **Bagian II (Tinjauan Pustaka)** di Word:
      - `II.A` SDN & OpenFlow
-     - `II.B` Mininet & Ryu Controller
+     - `II.B` Mininet & POX Controller
      - `II.C` Parameter QoS (tulis lengkap persamaan bernomor `(1)`, `(2)`, `(3)` dan penjelasan Jitter sesuai template dosen)
      - `II.D` Penelitian Terkait (ringkas 3–5 paper sejenis open-access, lalu tunjukkan bedanya dengan proyek kelompok kita).
   3. **Minggu 2**: Susun **minimal 10 Referensi gaya IEEE** (minimal 5 dari jurnal/prosiding, termasuk *Sultan et al., 2020*, Mininet, OpenFlow, ITU-T G.114, dan ETSI TIPHON) serta cek ulang urutan nomor sitasi `[1], [2], ...` setelah naskah disatukan oleh Anggota 6.
@@ -175,24 +175,24 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 
 ```text
 *BLUEPRINT & PEMBAGIAN TUGAS TUBES SDN — KELOMPOK 2 (23-GAB-02)*
-Topologi: Leaf-Spine Data Center (5 Spine s1-s5 x 3 Leaf s6-s8 = 8 Switch, 15 Link, 6 Host h1-h6)
+Topologi: Leaf-Spine Data Center (4 Spine s1-s4 x 3 Leaf s5-s7 = 7 Switch, 12 Link, 6 Host h1-h6)
 Referensi: Sultan et al. (2020) arXiv:2009.08492
-Controller: Ryu OpenFlow 1.3 (simple_switch_stp_13) + OVS HTB QoS
+Controller: POX OpenFlow 1.0 (openflow.spanning_tree + l2_learning) + OVS HTB QoS
 4 Skenario Uji (min. 3x run): S1 Baseline | S2A BG Tanpa QoS | S2B BG + HTB QoS | S3 Link Failure + Recovery
 
 *ALUR KERJA*: Semua hasil dikerjakan per role lalu dikirim ke grup WA (gambar kirim via Document biar ga pecah), nanti disatukan di Anggota 6.
 
 *1. Anggota 1 (Topologi & Mininet)*
-- Buat Tabel I (pemetaan 8 switch + 6 host) & VM cadangan
-- Buat skrip Mininet Leaf-Spine (8 switch, 15 link, 6 host)
+- Buat Tabel I (pemetaan 7 switch + 6 host) & VM cadangan
+- Buat skrip Mininet Leaf-Spine (7 switch, 12 link, 6 host)
 - Ambil screenshot pingall (0% drop) & dump-flows + tulis Bab III.A & IV.A
 -> Kirim ke WA: Skrip .py, Screenshot pingall/dump-flows, Word Bab III.A & IV.A
 
-*2. Anggota 2 (VM Utama, Ryu STP & HTB QoS)*
-- Setup VM Linux utama (Mininet, OVS, Ryu, iperf3) & isi Tabel II
-- Jalankan Ryu simple_switch_stp_13 + siapkan setting OVS HTB QoS (S2B) & uji putus link (S3)
+*2. Anggota 2 (VM Utama, POX STP & HTB QoS)*
+- Setup VM Linux utama (Mininet, OVS, POX, iperf3) & isi Tabel II
+- Jalankan POX STP (openflow.spanning_tree + l2_learning) + siapkan setting OVS HTB QoS (S2B) & uji putus link (S3)
 - Tulis Bab III.B
--> Kirim ke WA: File/catatan config Ryu & HTB, Word Tabel II & Bab III.B
+-> Kirim ke WA: File/catatan config POX & HTB, Word Tabel II & Bab III.B
 
 *3. Anggota 3 (Eksekutor Uji QoS)*
 - Dry-run 1x dulu bareng A4, lalu jalankan 4 skenario x min. 3x pengulangan (ping Delay, iperf3 TCP Throughput, iperf3 UDP Jitter & Loss + recovery S3)
@@ -206,8 +206,8 @@ Controller: Ryu OpenFlow 1.3 (simple_switch_stp_13) + OVS HTB QoS
 -> Kirim ke WA: File rekap Excel/CSV, 4 gambar grafik .png, Word Tabel III & Bab IV.B-C
 
 *5. Anggota 5 (Diagram, Bab II & Referensi)* [Bisa langsung jalan Minggu ini!]
-- Ambil Gbr.1 (topologi asli paper) & gambar Gbr.2 (rancangan 5 Spine x 3 Leaf + 6 Host di draw.io/Visio/Canva)
-- Tulis Bab II (SDN/OpenFlow, Mininet/Ryu, Rumus QoS 1-3, Penelitian Terkait) + min. 10 Referensi IEEE
+- Ambil Gbr.1 (topologi asli paper) & gambar Gbr.2 (rancangan 4 Spine x 3 Leaf + 6 Host di draw.io/Visio/Canva)
+- Tulis Bab II (SDN/OpenFlow, Mininet/POX, Rumus QoS 1-3, Penelitian Terkait) + min. 10 Referensi IEEE
 -> Kirim ke WA: 2 gambar diagram .png (via Document), Word Bab II & Referensi
 
 *6. Anggota 6 (Bab I, Gabung Paper, Slide & ZIP)* [Bisa langsung jalan Minggu ini!]
@@ -216,7 +216,7 @@ Controller: Ryu OpenFlow 1.3 (simple_switch_stp_13) + OVS HTB QoS
 - Rampungkan Slide 15 menit & kemas TUBES_SDN_Kel2_23-GAB-02.zip (maks. H-1 presentasi)
 
 *TARGET SINGKAT*:
-- Minggu Ini: VM siap, skrip topologi + Ryu + HTB jalan, pingall/dump-flows beres, dry-run 1x, Gbr 1-2 & Bab I-II selesai.
+- Minggu Ini: VM siap, skrip topologi + POX + HTB jalan, pingall/dump-flows beres, dry-run 1x, Gbr 1-2 & Bab I-II selesai.
 - Minggu Depan: Pengambilan data penuh 3x run, 4 grafik & Tabel III jadi, draf lengkap paper selesai.
 - Minggu Presentasi: Gladi bersih 15+5 menit, PDF final 6-8 hal & ZIP dikumpul maks. H-1.
 ```

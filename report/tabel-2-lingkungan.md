@@ -9,8 +9,8 @@
 | :--- | :--- |
 | Sistem operasi / VM | `[CEK DI VM: Ubuntu 22.04/24.04 LTS (uname -sr, x86_64) pada VirtualBox/VMware, vCPU & RAM]` |
 | Mininet | `[CEK DI VM: mn --version]` |
-| Open vSwitch | `[CEK DI VM: ovs-vsctl --version]` (Protokol OpenFlow 1.3) |
-| Controller | Ryu SDN Framework (`[CEK DI VM: ryu-manager --version]`, Python 3.9 venv) — aplikasi `ryu.app.simple_switch_stp_13` |
+| Open vSwitch | `[CEK DI VM: ovs-vsctl --version]` (Protokol OpenFlow 1.0) |
+| Controller | POX SDN Controller (`[CEK DI VM: branch & commit /opt/pox]`, Python 3.9 venv, TCP port `6633`) — modul `openflow.discovery`, `openflow.spanning_tree` (`--no-flood --hold-down`), dan `forwarding.l2_learning` |
 | Alat ukur | `ping` (`[CEK DI VM: ping -V]`), `iperf3` (`[CEK DI VM: iperf3 --version]`), `tshark` / Wireshark (`[CEK DI VM: tshark --version]`) |
 
 ---

@@ -25,11 +25,11 @@ Ikuti struktur dan batas ketat template resmi (`references/template laporan/Temp
    - Latar belakang (dengan sitasi `[1]`, `[2]`), rumusan masalah, tujuan pengujian, kontribusi pembeda kelompok terhadap paper referensi *baseline* (prinsip non-1:1), dan susunan paper ("Bagian II membahas..., Bagian III...").
 4. **Bagian II. Tinjauan Pustaka:**
    - `A. Software Defined Network dan OpenFlow` (pemisahan control/data plane, controller, OpenFlow).
-   - `B. Mininet dan Controller` (Mininet sebagai emulator + controller yang dipakai).
+   - `B. Mininet dan Controller` (Mininet sebagai emulator + controller POX OpenFlow 1.0 beserta modul `openflow.discovery`, `openflow.spanning_tree`, dan `forwarding.l2_learning`).
    - `C. Parameter QoS`: cantumkan persamaan bernomor `(1)`, `(2)`, `(3)` beserta definisi variabel dan jitter; rujuk di teks sebagai `persamaan (1)` dst.
-   - `D. Penelitian Terkait`: ringkas 3–5 penelitian sejenis (topologi, controller, parameter, hasil; lihat katalog di `docs/topology_and_references.md`) lalu jelaskan celah/perbedaan konkret Kelompok 2 terhadap paper referensi utama (mis. migrasi POX → Ryu OF1.3 STP, 4 metrik QoS empiris + TIPHON, OVS HTB/Failover, pendekatan deterministik ringan tanpa Kafka/LSTM).
+   - `D. Penelitian Terkait`: ringkas 3–5 penelitian sejenis (topologi, controller, parameter, hasil; lihat katalog di `docs/topology_and_references.md`) lalu jelaskan celah/perbedaan konkret Kelompok 2 terhadap paper referensi utama (pendekatan POX OF1.0 deterministik + STP tanpa beban Kafka/LSTM, pembakuan Leaf-Spine 4×3 + 6 host, 4 metrik QoS empiris + ITU-T/TIPHON, serta uji OVS HTB `enqueue` & `link s5 s1 down`).
 5. **Bagian III. Perancangan dan Metodologi:**
-   - `A. Sumber dan Rancangan Topologi`: sumber `[n]`, alasan pemilihan, klarifikasi penyesuaian dari sumber asli (mis. *Fig. 1* 2-Leaf vs *Section III.A* 3-Leaf + 6 host & parameter `TCLink`), rujukan `Gbr. 1` (asli di `diagrams/gbr1_asli.png`), `Gbr. 2` (rancangan di `diagrams/gbr2_rancangan.png`), dan `Tabel I` (`report/tabel-1-pemetaan.md`).
+   - `A. Sumber dan Rancangan Topologi`: sumber `[n]`, alasan pemilihan, klarifikasi penyesuaian dari sumber asli (*Fig. 1* 2-Leaf vs *Section III.A* 3-Leaf, penyederhanaan menjadi 4 Spine × 3 Leaf = 7 switch / 12 link selaras *Sec. IV*, + 6 host `h1..h6` & parameter `TCLink`), rujukan `Gbr. 1` (asli di `diagrams/gbr1_asli.png`), `Gbr. 2` (rancangan di `diagrams/gbr2_rancangan.png`), dan `Tabel I` (`report/tabel-1-pemetaan.md`).
    - `B. Lingkungan Pengujian`: rujukan `Tabel II` (`report/tabel-2-lingkungan.md`).
    - `C. Skenario Pengujian`: host server/client, perintah, durasi, minimal 3x pengulangan, variasi skenario.
 6. **Bagian IV. Hasil dan Pembahasan:**
