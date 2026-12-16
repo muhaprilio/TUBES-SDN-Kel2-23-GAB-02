@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Topologi Mininet Leaf-Spine 4 Spine x 3 Leaf (7 Switch, 12 Link, 6 Host).
 
-Mengacu pada M. Sultan et al. (2020), arXiv:2009.08492 (Section III.A & IV)
-dengan penyesuaian terstandar Kelompok 2 (23-GAB-02):
-- Spine Layer : s1..s4 (DPID 0000000000000001..0000000000000004)
-- Leaf Layer  : s5..s7 (DPID 0000000000000005..0000000000000007)
-- Fabric Links: 12 link full bipartite mesh (bw=100 Mbps, delay=2 ms)
-- Access Links: 6 link host-leaf, 2 host per Leaf (bw=100 Mbps, delay=1 ms)
-- Controller  : RemoteController POX (OpenFlow 1.0, 127.0.0.1:6633)
+Sumber topologi: M. Sultan et al. (2020), arXiv:2009.08492 (Section III.A & IV)
+Kelompok 2 (23-GAB-02) | POX Controller (OpenFlow 1.0, port 6633)
 
-Penomoran port dibuat deterministik:
-- Leaf s5..s7: eth1..eth4 -> s1..s4 (Spine); eth5..eth6 -> host lokal
-- Spine s1..s4: eth1..eth3 -> s5..s7 (Leaf-1..Leaf-3)
+Cara menjalankan (pilih salah satu):
+  1) Langsung dengan Python:
+     sudo python3 topology/custom_topo.py
+  2) Gaya perintah praktikum kelas:
+     sudo mn --custom topology/custom_topo.py --topo leafspine \
+         --switch ovsk,protocols=OpenFlow10 --link tc \
+         --controller=remote,ip=127.0.0.1,port=6633
 """
 
-from functools import partial
 from mininet.cli import CLI
 from mininet.link import TCLink
 from mininet.log import setLogLevel
@@ -23,87 +21,59 @@ from mininet.node import OVSSwitch, RemoteController
 from mininet.topo import Topo
 
 
-class LeafSpine4x3Topo(Topo):
-    """Topologi Leaf-Spine 4 Spine x 3 Leaf + 6 Host East-West."""
+class LeafSpineTopo(Topo):
+    """Topologi Leaf-Spine: 4 Spine (s1-s4), 3 Leaf (s5-s7), 6 Host (h1-h6)."""
 
     def build(self):
-        # 1. Buat 4 Spine switches (s1..s4) dengan DPID eksplisit
-        spines = []
-        for idx in range(1, 5):
-            sw = self.addSwitch(f"s{idx}", dpid=f"{idx:016x}")
-            spines.append(sw)
+        # 1. Tambah 4 Switch Spine (OpenFlow 1.0)
+        s1 = self.addSwitch('s1', dpid='0000000000000001', protocols='OpenFlow10')
+        s2 = self.addSwitch('s2', dpid='0000000000000002', protocols='OpenFlow10')
+        s3 = self.addSwitch('s3', dpid='0000000000000003', protocols='OpenFlow10')
+        s4 = self.addSwitch('s4', dpid='0000000000000004', protocols='OpenFlow10')
 
-        # 2. Buat 3 Leaf switches (s5..s7) dengan DPID eksplisit
-        leaves = []
-        for offset in range(3):
-            sw_num = 5 + offset
-            sw = self.addSwitch(f"s{sw_num}", dpid=f"{sw_num:016x}")
-            leaves.append(sw)
+        # 2. Tambah 3 Switch Leaf (OpenFlow 1.0)
+        s5 = self.addSwitch('s5', dpid='0000000000000005', protocols='OpenFlow10')
+        s6 = self.addSwitch('s6', dpid='0000000000000006', protocols='OpenFlow10')
+        s7 = self.addSwitch('s7', dpid='0000000000000007', protocols='OpenFlow10')
 
-        # 3. Hubungkan 12 link full bipartite mesh (setiap Leaf ke 4 Spine)
-        #    Leaf eth{spine_idx} <-> Spine eth{leaf_idx}
-        for leaf_idx, leaf in enumerate(leaves, start=1):
-            for spine_idx, spine in enumerate(spines, start=1):
-                self.addLink(
-                    leaf,
-                    spine,
-                    port1=spine_idx,
-                    port2=leaf_idx,
-                    bw=100,
-                    delay="2ms",
-                )
+        # 3. Tambah 6 Host (2 Host per Leaf, satu subnet 10.0.0.0/24)
+        h1 = self.addHost('h1', ip='10.0.0.1/24', mac='00:00:00:00:00:01')
+        h2 = self.addHost('h2', ip='10.0.0.2/24', mac='00:00:00:00:00:02')
+        h3 = self.addHost('h3', ip='10.0.0.3/24', mac='00:00:00:00:00:03')
+        h4 = self.addHost('h4', ip='10.0.0.4/24', mac='00:00:00:00:00:04')
+        h5 = self.addHost('h5', ip='10.0.0.5/24', mac='00:00:00:00:00:05')
+        h6 = self.addHost('h6', ip='10.0.0.6/24', mac='00:00:00:00:00:06')
 
-        # 4. Buat 6 host East-West (2 host per Leaf) dengan IP/MAC statis
-        #    Leaf eth5 -> host pertama, Leaf eth6 -> host kedua
-        for leaf_idx, leaf in enumerate(leaves):
-            for slot in range(2):
-                host_num = leaf_idx * 2 + slot + 1
-                host = self.addHost(
-                    f"h{host_num}",
-                    ip=f"10.0.0.{host_num}/24",
-                    mac=f"00:00:00:00:00:{host_num:02x}",
-                )
-                self.addLink(
-                    leaf,
-                    host,
-                    port1=5 + slot,
-                    port2=1,
-                    bw=100,
-                    delay="1ms",
-                )
+        # 4. Hubungkan 12 Link Full-Mesh Spine <-> Leaf (100 Mbps, delay 2 ms)
+        spines = [s1, s2, s3, s4]
+        leaves = [s5, s6, s7]
+        for leaf in leaves:
+            for spine in spines:
+                self.addLink(leaf, spine, bw=100, delay='2ms')
 
-
-def _print_banner():
-    print("\n" + "=" * 72)
-    print(" Topologi Leaf-Spine 4x3 Aktif — Kelompok 2 (23-GAB-02) | POX OF1.0")
-    print("=" * 72)
-    print(" Switch Spine (4) : s1, s2, s3, s4   (DPID ...0001 s.d. ...0004)")
-    print(" Switch Leaf  (3) : s5, s6, s7       (DPID ...0005 s.d. ...0007)")
-    print(" Host (6)         : h1,h2@s5 | h3,h4@s6 | h5,h6@s7 (10.0.0.1-6/24)")
-    print(" Jalur STP Aktif  : s5-eth1 -> s1-eth3 -> s7-eth1 (s1 Root Bridge)")
-    print("-" * 72)
-    print(" [PENTING] Tunggu 15-20 detik agar POX Spanning Tree selesai konvergen,")
-    print("           lalu ketik: mininet> pingall")
-    print(" Skenario 3 (Putus Link Aktif): mininet> link s5 s1 down")
-    print("=" * 72 + "\n")
+        # 5. Hubungkan 6 Link Access Leaf <-> Host (100 Mbps, delay 1 ms)
+        self.addLink(s5, h1, bw=100, delay='1ms')
+        self.addLink(s5, h2, bw=100, delay='1ms')
+        self.addLink(s6, h3, bw=100, delay='1ms')
+        self.addLink(s6, h4, bw=100, delay='1ms')
+        self.addLink(s7, h5, bw=100, delay='1ms')
+        self.addLink(s7, h6, bw=100, delay='1ms')
 
 
 def run():
-    """Jalankan topologi Mininet terhubung ke POX Controller (port 6633)."""
-    topo = LeafSpine4x3Topo()
-    switch_cls = partial(OVSSwitch, protocols="OpenFlow10", failMode="secure")
-    controller = RemoteController("c0", ip="127.0.0.1", port=6633)
-
+    """Jalankan topologi Mininet terhubung ke POX Controller (127.0.0.1:6633)."""
+    topo = LeafSpineTopo()
     net = Mininet(
         topo=topo,
-        controller=controller,
-        switch=switch_cls,
+        controller=lambda name: RemoteController(name, ip='127.0.0.1', port=6633),
+        switch=OVSSwitch,
         link=TCLink,
-        autoSetMacs=False,
     )
 
     net.start()
-    _print_banner()
+    print('\n=== Leaf-Spine 4x3 Aktif (7 Switch, 12 Link, 6 Host) ===')
+    print('Tunggu 15-20 detik hingga POX Spanning Tree stabil, lalu ketik: pingall')
+    print('Uji Skenario 3 (Link Failure): link s5 s1 down\n')
     try:
         CLI(net)
     finally:
@@ -111,11 +81,11 @@ def run():
 
 
 topos = {
-    "leafspine": (lambda: LeafSpine4x3Topo()),
-    "custom": (lambda: LeafSpine4x3Topo()),
+    'leafspine': (lambda: LeafSpineTopo()),
+    'custom': (lambda: LeafSpineTopo()),
 }
 
 
-if __name__ == "__main__":
-    setLogLevel("info")
+if __name__ == '__main__':
+    setLogLevel('info')
     run()

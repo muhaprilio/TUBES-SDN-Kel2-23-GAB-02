@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Launcher POX SDN Controller (OpenFlow 1.0 + Anti-Loop STP + Auto-Flush Failover)
+# Launcher POX SDN Controller Bawaan (OpenFlow 1.0 + Anti-Loop STP)
 # Kelompok 2 (23-GAB-02) — Topologi Leaf-Spine 4x3 (s1..s7)
 # Jalankan di Terminal 1 sebelum menjalankan topology/custom_topo.py di Terminal 2
 # ==============================================================================
@@ -12,9 +12,6 @@ BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 if ! command -v pox >/dev/null 2>&1; then
     echo -e "${RED}[ERROR] Perintah 'pox' tidak ditemukan di /usr/local/bin/pox.${NC}"
@@ -30,21 +27,17 @@ if command -v ss >/dev/null 2>&1; then
 fi
 
 echo -e "${BLUE}======================================================================${NC}"
-echo -e "${BLUE} [Terminal 1] POX SDN Controller — OpenFlow 1.0 (Port 6633) + STP     ${NC}"
+echo -e "${BLUE} [Terminal 1] POX SDN Controller Bawaan — OpenFlow 1.0 (Port 6633)    ${NC}"
 echo -e "${BLUE}======================================================================${NC}"
 echo -e " Modul aktif : ${GREEN}openflow.discovery --eat-early-packets${NC}"
 echo -e "               ${GREEN}openflow.spanning_tree --no-flood --hold-down${NC}"
 echo -e "               ${GREEN}forwarding.l2_learning${NC}"
-echo -e "               ${GREEN}pox_leafspine_stp${NC} (auto-flush failover Skenario 3)"
 echo -e " Biarkan terminal ini tetap terbuka selama simulasi Mininet berjalan."
 echo -e " Tekan ${YELLOW}Ctrl+C${NC} untuk menghentikan controller setelah selesai."
 echo -e "${BLUE}======================================================================${NC}\n"
-
-export PYTHONPATH="${REPO_ROOT}/controller:${PYTHONPATH:-}"
 
 exec pox \
     log.level --INFO \
     openflow.discovery --eat-early-packets \
     openflow.spanning_tree --no-flood --hold-down \
-    forwarding.l2_learning \
-    pox_leafspine_stp
+    forwarding.l2_learning

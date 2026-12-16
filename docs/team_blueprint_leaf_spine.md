@@ -7,16 +7,15 @@
 
 ## 1. Gambaran Keseluruhan Proyek (*Big Picture*)
 
-Secara sederhana, tujuan tugas besar kita adalah **membangun miniatur jaringan Data Center (arsitektur Leaf-Spine)** di dalam emulator **Mininet (VM Linux)**, mengendalikannya secara terpusat memakai **POX Controller**, mengujinya dengan **4 skenario beban trafik QoS**, lalu menuangkan seluruh hasilnya ke dalam **Paper Konferensi IEEE (6–8 halaman)** dan **Presentasi 15 menit (+ 5 menit tanya jawab)**.
+Secara sederhana, tujuan tugas besar kita adalah **membangun miniatur jaringan Data Center (arsitektur Leaf-Spine)** di dalam emulator **Mininet (VM Linux)**, mengendalikannya secara terpusat memakai **POX Controller**, mengujinya dengan **3 skenario wajib QoS**, lalu menuangkan seluruh hasilnya ke dalam **Paper Konferensi IEEE (6–8 halaman)** dan **Presentasi 15 menit (+ 5 menit tanya jawab)**.
 
 ### Kenapa Kita Tidak Menyalin 1:1 Paper Referensi?
 Paper *Sultan et al. (2020)* kita jadikan **titik awal topologi**, tetapi ada **4 pembeda utama** yang menjadi kontribusi kelompok kita:
-1. **Control Plane Deterministik & Ringan**: Paper asli memakai **POX** ditambah Kafka & Machine Learning (LSTM). Kelompok kita menjalankan **POX Controller (OpenFlow 1.0)** murni dengan fitur **Spanning Tree (`openflow.discovery` + `openflow.spanning_tree` + `forwarding.l2_learning`)** agar bebas *broadcast storm*, ringan dijalankan di VM, dan dapat diaudit via `ovs-ofctl -O OpenFlow10 dump-flows`.
+1. **Control Plane Deterministik & Ringan**: Paper asli memakai **POX** ditambah Kafka & Machine Learning (LSTM). Kelompok kita menjalankan **POX Controller (OpenFlow 1.0)** bawaan murni dengan **Spanning Tree (`openflow.discovery` + `openflow.spanning_tree` + `forwarding.l2_learning`)** agar bebas *broadcast storm*, ringan dijalankan di VM, dan dapat diaudit via `ovs-ofctl -O OpenFlow10 dump-flows`.
 2. **Pengukuran QoS Empiris Lengkap (4 Metrik)**: Paper asli hanya menampilkan grafik prediksi *latency*. Kelompok kita mengukur langsung **Delay** (`ping`), **Throughput TCP** (`iperf3`), serta **Jitter & Packet Loss UDP** (`iperf3 -u`), masing-masing **minimal 3× pengulangan**, lalu menilainya memakai standar **ITU-T G.114** dan **ETSI TIPHON**.
-3. **4 Skenario Uji Terkontrol (Termasuk Perbandingan QoS HTB)**:
-   - **Skenario 1 (Baseline)**: Kondisi normal tanpa gangguan.
-   - **Skenario 2A (Background Traffic — Tanpa QoS)**: Jaringan dipadati trafik lain tanpa pembatasan.
-   - **Skenario 2B (Background Traffic + Antrean QoS HTB)**: Kondisi padat yang sama, tetapi trafik utama dilindungi antrean prioritas HTB (`enqueue`) di Open vSwitch (untuk membuktikan perbedaan *Tanpa QoS vs Dengan QoS*).
+3. **3 Skenario Uji Terkontrol**:
+   - **Skenario 1 (Baseline)**: Kondisi normal tanpa gangguan (`h1 → h5`).
+   - **Skenario 2 (Background Traffic)**: Jaringan dipadati trafik latar paralel East-West (`h2 → h6` & `h3 → h4`) untuk mengamati penurunan QoS saat terjadi kongesti.
    - **Skenario 3 (Link/Spine Failure + Waktu Pemulihan)**: Salah satu kabel/link Spine aktif (`link s5 s1 down`) diputus saat trafik berjalan untuk membuktikan ketahanan jalur cadangan & mengukur waktu pemulihan (*recovery time*).
 4. **Pembakuan Topologi**: Paper asli menampilkan 2 Leaf pada gambar (*Fig. 1*), menyebut 5 Spine & 3 Leaf di *Section III.A*, serta menganalisis pengurangan node Spine di *Section IV*. Kelompok kita membakukan versi **4 Spine × 3 Leaf = 7 Switch (12 link)** ditambah **6 Host** (2 host per Leaf) agar tetap memenuhi syarat minimal 5 switch dan rapi untuk pengujian paralel.
 
@@ -27,15 +26,15 @@ Paper *Sultan et al. (2020)* kita jadikan **titik awal topologi**, tetapi ada **
 ```mermaid
 flowchart LR
     A1["Anggota 1\nTopologi Mininet,\nTabel I, pingall & Flow Table"]
-    A2["Anggota 2\nVM Utama, POX STP,\nOVS HTB QoS & Tabel II"]
-    A3["Anggota 3\nJalankan 4 Skenario QoS\n(Min. 3x Pengulangan)"]
+    A2["Anggota 2\nVM Utama, POX STP,\nFailover & Tabel II"]
+    A3["Anggota 3\nJalankan 3 Skenario QoS\n(Min. 3x Pengulangan)"]
     A4["Anggota 4\nOlah Rata-rata Tabel III,\n4 Grafik & Analisis TIPHON"]
     A5["Anggota 5\nDiagram Topologi,\nBab II & Referensi IEEE"]
     A6["Anggota 6\nBab I, Satukan Paper Word/PDF,\nSlide 15 Menit & File ZIP"]
 
     A1 <-->|"Cocokkan Mininet + POX"| A2
     A1 -->|"Kirim Skrip Topologi via WA"| A3
-    A2 -->|"Kirim Setting POX & HTB via WA"| A3
+    A2 -->|"Kirim Setting POX STP via WA"| A3
     A3 -->|"Kirim Log Mentah (.txt) via WA"| A4
     A1 -->|"Kirim Bab III.A, IV.A & Screenshot"| A6
     A2 -->|"Kirim Tabel II & Bab III.B"| A6
@@ -83,35 +82,34 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 
 ---
 
-### Anggota 2 — Pengelola VM Utama, POX Controller STP & OVS HTB QoS
-- **Inti Peran**: Mengatur "otak" jaringan (POX Controller OpenFlow 1.0), mencegah terjadinya looping paket (*broadcast storm*), serta menyiapkan aturan antrean QoS HTB dan skenario putus kabel.
+### Anggota 2 — Pengelola VM Utama, POX Controller STP & Failover
+- **Inti Peran**: Mengatur "otak" jaringan (POX Controller OpenFlow 1.0 bawaan), mencegah terjadinya looping paket (*broadcast storm*), serta memverifikasi skenario putus kabel.
 - **Terima Bahan Dari**: Skrip topologi Mininet dari **Anggota 1**.
 - **Langkah Kerja**:
   1. **Minggu 1**: Siapkan **VM Linux utama** (Ubuntu / Mininet VM) terpasang Mininet, Open vSwitch, POX, `iperf3`, dan `tshark`. Catat versi asli tiap software ke **Tabel II (Spesifikasi Lingkungan Pengujian)**.
-  2. **Minggu 1**: Jalankan **POX Controller (`openflow.discovery + openflow.spanning_tree + forwarding.l2_learning`)** pada OpenFlow 1.0 bersama topologi dari Anggota 1 hingga bebas loop dan `pingall` berhasil penuh.
-  3. **Minggu 1 Akhir**: Siapkan skrip/perintah **OVS HTB QoS Queue (`enqueue`)** untuk **Skenario 2B** (membatasi trafik latar dan menjaga jatah bandwidth trafik utama `h1 → h5`), serta pastikan link Spine aktif mana yang diputus untuk **Skenario 3** (`link s5 s1 down` atau link aktif sesuai STP).
-  4. **Minggu 1–2**: Tulis naskah **Bagian III.B (Lingkungan Pengujian)** dan dampingi Anggota 3 saat menjalankan Skenario 2B dan Skenario 3.
+  2. **Minggu 1**: Jalankan **POX Controller bawaan (`openflow.discovery + openflow.spanning_tree --no-flood --hold-down + forwarding.l2_learning`)** pada OpenFlow 1.0 bersama topologi dari Anggota 1 hingga bebas loop dan `pingall` berhasil penuh.
+  3. **Minggu 1 Akhir**: Verifikasi mekanisme pemutusan link Spine aktif untuk **Skenario 3** (`link s5 s1 down`) dan pencatatan status port/flow pasca-failover.
+  4. **Minggu 1–2**: Tulis naskah **Bagian III.B (Lingkungan Pengujian)** dan dampingi Anggota 3 saat menjalankan Skenario 3.
 - **Kirim ke Grup WA (untuk A1, A3, & A6)**:
-  - `A2_Controller_POX_dan_HTB.zip` (berisi skrip/perintah POX & OVS HTB)
+  - `A2_Controller_POX_STP.zip` (berisi skrip `start_pox_stp.sh` & catatan failover)
   - `A2_Tabel2_Bab3B.docx`
-- **Bekal Tanya Jawab Dosen**: Pahami alasan wajib memakai Spanning Tree (`openflow.spanning_tree`) pada topologi Leaf-Spine dan bagaimana antrean HTB (`enqueue`) bekerja melindungi trafik prioritas.
+- **Bekal Tanya Jawab Dosen**: Pahami alasan wajib memakai Spanning Tree (`openflow.spanning_tree`) pada topologi Leaf-Spine dan bagaimana jalur cadangan terbuka saat `link s5 s1 down`.
 
 ---
 
-### Anggota 3 — Eksekutor Pengujian QoS (4 Skenario × 3 Pengulangan)
+### Anggota 3 — Eksekutor Pengujian QoS (3 Skenario × 3 Pengulangan)
 - **Inti Peran**: Menjalankan eksperimen `ping` dan `iperf3` secara rapi dan konsisten untuk mengumpulkan seluruh bukti data mentah.
-- **Terima Bahan Dari**: Skrip topologi (**Anggota 1**) dan konfigurasi POX + HTB QoS (**Anggota 2**).
+- **Terima Bahan Dari**: Skrip topologi (**Anggota 1**) dan konfigurasi POX STP (**Anggota 2**).
 - **Langkah Kerja**:
   1. **Minggu 1**: Sepakati durasi pengujian (mis. `iperf3` 15 detik, `ping` 30 paket, target rate UDP) bersama Anggota 1, 2, dan 4. Siapkan skrip/urutan perintah uji lalu lakukan **uji coba (*dry-run*) 1×** untuk memastikan hasil teks log bersih dan mudah dibaca Anggota 4.
-  2. **Minggu 2**: Jalankan pengambilan data penuh **minimal 3× pengulangan (`Run 1`, `Run 2`, `Run 3`)** dengan jeda 3–5 detik antar-run untuk keempat skenario:
+  2. **Minggu 2**: Jalankan pengambilan data penuh **minimal 3× pengulangan (`Run 1`, `Run 2`, `Run 3`)** dengan jeda 3–5 detik antar-run untuk ketiga skenario:
      - **Skenario 1**: Baseline (`h1 → h5`)
-     - **Skenario 2A**: Background Traffic Tanpa QoS (`h1 → h5` + `h2 → h6` & `h3 → h4`)
-     - **Skenario 2B**: Background Traffic + OVS HTB QoS *(dibantu Anggota 2)*
+     - **Skenario 2**: Background Traffic (`h1 → h5` + `h2 → h6` & `h3 → h4`)
      - **Skenario 3**: Link/Spine Failure (`link s5 s1 down` saat trafik berjalan + ukur waktu pemulihan pakai `ping -i 0.2`)
   3. **Minggu 2**: Pastikan setiap skenario punya file teks log mentah untuk **Delay (`ping`)**, **Throughput TCP (`iperf3`)**, dan **Jitter + Packet Loss UDP (`iperf3 -u`)**.
   4. **Minggu 2**: Tulis naskah **Bagian III.C (Skenario Pengujian)** yang menjelaskan peran server/client, perintah, durasi, dan 3× pengulangan.
 - **Kirim ke Grup WA (untuk A4 & A6)**:
-  - `A3_Log_Mentah_QoS_4Skenario.zip` (berisi seluruh file `.txt` Run 1–3)
+  - `A3_Log_Mentah_QoS_3Skenario.zip` (berisi seluruh file `.txt` Run 1–3)
   - `A3_Skrip_Uji_QoS.py` (atau `.sh`) + `A3_Bab3C.docx`
 - **Bekal Tanya Jawab Dosen**: Pahami kenapa tiap skenario wajib diulang minimal 3 kali dan bagaimana proses pembangkitan trafik latar serta pemutusan link dilakukan.
 
@@ -119,17 +117,17 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 
 ### Anggota 4 — Pengolah Data, Pembuat Grafik & Analis Standar QoS
 - **Inti Peran**: Mengubah kumpulan log mentah menjadi angka rata-rata (**Tabel III**), 4 gambar grafik yang tajam, serta analisis ilmiah berbasis standar telekomunikasi.
-- **Terima Bahan Dari**: Kumpulan log mentah `.txt` (4 skenario × 3 run) dari **Anggota 3**.
+- **Terima Bahan Dari**: Kumpulan log mentah `.txt` (3 skenario × 3 run = 9 set) dari **Anggota 3**.
 - **Langkah Kerja**:
   1. **Minggu 1**: Siapkan format tabel hitung rata-rata (boleh di **Excel / Google Sheets** atau skrip Python) sesuai 3 rumus baku template dosen (`Throughput`, `Packet Loss`, `Delay`, ditambah `Jitter`), lalu tes memakai hasil *dry-run* Anggota 3.
-  2. **Minggu 2**: Cek kelengkapan seluruh 12 set log dari Anggota 3 (pastikan tidak ada run yang gagal/kosong). Hitung rata-rata tiap skenario untuk menyusun **Tabel III**.
+  2. **Minggu 2**: Cek kelengkapan seluruh 9 set log dari Anggota 3 (pastikan tidak ada run yang gagal/kosong). Hitung rata-rata tiap skenario untuk menyusun **Tabel III**.
   3. **Minggu 2**: Buat **4 gambar grafik terpisah resolusi tinggi** (1 grafik untuk Delay, 1 untuk Throughput, 1 untuk Packet Loss, 1 untuk Jitter) dengan label sumbu berbahasa Indonesia, satuan jelas, dan angka di atas batang.
-  4. **Minggu 2**: Tulis **Bagian IV.B (Hasil Pengukuran QoS)** dan **Bagian IV.C (Analisis)** — bandingkan persentase kenaikan/penurunan antarskenario (terutama S2A vs S2B dan dampak failover S3), lalu klasifikasikan hasilnya ke standar **ITU-T G.114** dan **ETSI TIPHON**.
+  4. **Minggu 2**: Tulis **Bagian IV.B (Hasil Pengukuran QoS)** dan **Bagian IV.C (Analisis)** — bandingkan persentase kenaikan/penurunan antarskenario (S1 vs S2 vs S3), lalu klasifikasikan hasilnya ke standar **ITU-T G.114** dan **ETSI TIPHON**.
 - **Kirim ke Grup WA (untuk A6)**:
   - `A4_Rekap_Data_QoS.xlsx` (atau `.csv`)
   - 4 gambar grafik: `A4_Grafik_Delay.png`, `A4_Grafik_Throughput.png`, `A4_Grafik_PacketLoss.png`, `A4_Grafik_Jitter.png`
   - `A4_Tabel3_Bab4B_Bab4C.docx`
-- **Bekal Tanya Jawab Dosen**: Pahami alasan perubahan angka dari S1 → S2A → S2B → S3 serta ambang batas kategori kualitas pada standar ETSI TIPHON / ITU-T G.114.
+- **Bekal Tanya Jawab Dosen**: Pahami alasan perubahan angka dari S1 → S2 → S3 serta ambang batas kategori kualitas pada standar ETSI TIPHON / ITU-T G.114.
 
 ---
 
@@ -162,7 +160,7 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
   3. **Minggu Presentasi (H-3 s.d. H-1)**:
      - Pastikan judul maksimal **15 kata**, seluruh gambar/tabel/persamaan dirujuk di teks, dan hasil ekspor **PDF tepat 6–8 halaman**.
      - Rampungkan **Slide Presentasi 15 menit** (dibagi 6 bagian bicara @ 2–3 menit/orang) dan atur **gladi bersih 1×** bersama seluruh tim.
-     - Kemas semua berkas wajib (Paper PDF/DOCX, Slide PPTX, Skrip Mininet, Skrip/Config Ryu & HTB, Log Mentah `ping`/`iperf3`, Rekap & Grafik, Diagram & Screenshot) ke dalam **1 file ZIP bernama persis `TUBES_SDN_Kel2_23-GAB-02.zip`**, lalu kumpulkan **paling lambat 1 hari sebelum jadwal presentasi (H-1)**.
+     - Kemas semua berkas wajib (Paper PDF/DOCX, Slide PPTX, Skrip Mininet, Skrip/Config POX STP, Log Mentah `ping`/`iperf3`, Rekap & Grafik, Diagram & Screenshot) ke dalam **1 file ZIP bernama persis `TUBES_SDN_Kel2_23-GAB-02.zip`**, lalu kumpulkan **paling lambat 1 hari sebelum jadwal presentasi (H-1)**.
 - **Kirim ke Grup WA (untuk Review Final Tim)**:
   - `Paper_Final_Kel2_23-GAB-02.pdf` (cek silang seluruh anggota)
   - `Slide_Presentasi_Kel2_23-GAB-02.pptx`
@@ -177,8 +175,8 @@ Supaya gambar diagram, kode Mininet, tabel laporan, dan slide presentasi tidak s
 *BLUEPRINT & PEMBAGIAN TUGAS TUBES SDN — KELOMPOK 2 (23-GAB-02)*
 Topologi: Leaf-Spine Data Center (4 Spine s1-s4 x 3 Leaf s5-s7 = 7 Switch, 12 Link, 6 Host h1-h6)
 Referensi: Sultan et al. (2020) arXiv:2009.08492
-Controller: POX OpenFlow 1.0 (openflow.spanning_tree + l2_learning) + OVS HTB QoS
-4 Skenario Uji (min. 3x run): S1 Baseline | S2A BG Tanpa QoS | S2B BG + HTB QoS | S3 Link Failure + Recovery
+Controller: POX OpenFlow 1.0 (openflow.spanning_tree + l2_learning)
+3 Skenario Uji (min. 3x run): S1 Baseline | S2 Background Traffic | S3 Link Failure + Recovery
 
 *ALUR KERJA*: Semua hasil dikerjakan per role lalu dikirim ke grup WA (gambar kirim via Document biar ga pecah), nanti disatukan di Anggota 6.
 
@@ -188,14 +186,14 @@ Controller: POX OpenFlow 1.0 (openflow.spanning_tree + l2_learning) + OVS HTB Qo
 - Ambil screenshot pingall (0% drop) & dump-flows + tulis Bab III.A & IV.A
 -> Kirim ke WA: Skrip .py, Screenshot pingall/dump-flows, Word Bab III.A & IV.A
 
-*2. Anggota 2 (VM Utama, POX STP & HTB QoS)*
+*2. Anggota 2 (VM Utama, POX STP & Failover)*
 - Setup VM Linux utama (Mininet, OVS, POX, iperf3) & isi Tabel II
-- Jalankan POX STP (openflow.spanning_tree + l2_learning) + siapkan setting OVS HTB QoS (S2B) & uji putus link (S3)
+- Jalankan POX STP bawaan (openflow.spanning_tree + l2_learning) & uji putus link (S3)
 - Tulis Bab III.B
--> Kirim ke WA: File/catatan config POX & HTB, Word Tabel II & Bab III.B
+-> Kirim ke WA: Skrip start_pox_stp.sh & catatan failover, Word Tabel II & Bab III.B
 
 *3. Anggota 3 (Eksekutor Uji QoS)*
-- Dry-run 1x dulu bareng A4, lalu jalankan 4 skenario x min. 3x pengulangan (ping Delay, iperf3 TCP Throughput, iperf3 UDP Jitter & Loss + recovery S3)
+- Dry-run 1x dulu bareng A4, lalu jalankan 3 skenario x min. 3x pengulangan (ping Delay, iperf3 TCP Throughput, iperf3 UDP Jitter & Loss + recovery S3)
 - Tulis Bab III.C
 -> Kirim ke WA: ZIP semua log mentah (.txt), skrip uji, Word Bab III.C
 
@@ -216,7 +214,7 @@ Controller: POX OpenFlow 1.0 (openflow.spanning_tree + l2_learning) + OVS HTB Qo
 - Rampungkan Slide 15 menit & kemas TUBES_SDN_Kel2_23-GAB-02.zip (maks. H-1 presentasi)
 
 *TARGET SINGKAT*:
-- Minggu Ini: VM siap, skrip topologi + POX + HTB jalan, pingall/dump-flows beres, dry-run 1x, Gbr 1-2 & Bab I-II selesai.
+- Minggu Ini: VM siap, skrip topologi + POX STP jalan, pingall/dump-flows beres, dry-run 1x, Gbr 1-2 & Bab I-II selesai.
 - Minggu Depan: Pengambilan data penuh 3x run, 4 grafik & Tabel III jadi, draf lengkap paper selesai.
 - Minggu Presentasi: Gladi bersih 15+5 menit, PDF final 6-8 hal & ZIP dikumpul maks. H-1.
 ```
