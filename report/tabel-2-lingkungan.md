@@ -11,7 +11,7 @@
 | Mininet | `[CEK DI VM: mn --version]` |
 | Open vSwitch | `[CEK DI VM: ovs-vsctl --version]` (Protokol OpenFlow 1.0) |
 | Controller | POX SDN Controller (`[CEK DI VM: branch & commit /opt/pox]`, Python 3.9 venv, TCP port `6633`) — modul `openflow.discovery`, `openflow.spanning_tree` (`--no-flood --hold-down`), dan `forwarding.l2_learning` |
-| Alat ukur | `ping` (`[CEK DI VM: ping -V]`), `iperf3` (`[CEK DI VM: iperf3 --version]`), `tshark` / Wireshark (`[CEK DI VM: tshark --version]`) |
+| Alat ukur | `ping` (`[CEK DI VM: ping -V]`), `iperf3` (`[CEK DI VM: iperf3 --version]`), Wireshark (`[CEK DI VM: wireshark --version]`) & `tshark` |
 
 ---
 

@@ -63,7 +63,7 @@ SDN TUBES/
 - [ ] Simpan gambar topologi asli (`diagrams/gbr1_asli.png`) di `diagrams/` dan finalisasi diagram rancangan kelompok (`diagrams/gbr2_rancangan.png` / `.drawio` sudah tersedia).
 
 ### Fase 2 — Persiapan VM Linux (VirtualBox / VMware)
-Simulasi dijalankan di VM Linux (Ubuntu 20.04 / 22.04 / 24.04 LTS). Jalankan skrip setup otomatis di repo untuk memasang Mininet, OVS, `iperf3`, `tshark`, dan **POX Controller** (`noxrepo/pox` Python 3.9 venv di `/opt/pox-venv` + wrapper `/usr/local/bin/pox`):
+Simulasi dijalankan di VM Linux (Ubuntu 20.04 / 22.04 / 24.04 LTS). Jalankan skrip setup otomatis di repo untuk memasang Mininet, OVS, `iperf3`, **Wireshark (GUI)**, `tshark` (CLI), dan **POX Controller** (`noxrepo/pox` Python 3.9 venv di `/opt/pox-venv` + wrapper `/usr/local/bin/pox`):
 ```bash
 bash scripts/setup_vm_ubuntu.sh
 ```
@@ -73,6 +73,7 @@ mn --version
 ovs-vsctl --version
 /opt/pox-venv/bin/python --version
 iperf3 --version
+wireshark --version
 cat results/raw/vm_env_info.txt
 ```
 

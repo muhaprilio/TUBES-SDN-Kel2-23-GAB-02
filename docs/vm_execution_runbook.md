@@ -52,7 +52,9 @@ sudo python3 topology/custom_topo.py
 
 **PENTING**: Setelah prompt `mininet>` muncul, **tunggu 15–20 detik** sampai di Terminal 1 log `SpanningTree` selesai membentuk pohon bebas loop.
 
-### 3. Terminal 3 + Terminal 2 — Rekam Packet Capture OpenFlow (`tshark`) & Tes `pingall`
+### 3. Terminal 3 + Terminal 2 — Rekam Packet Capture OpenFlow (Wireshark / `tshark`) & Tes `pingall`
+Anda dapat merekam paket OpenFlow 1.0 lewat skrip `tshark` di bawah lalu membukanya di **Wireshark GUI** (atau langsung *live capture* di Wireshark GUI pada interface **`lo` (Loopback)** dengan filter `tcp.port == 6633` / `openflow_v1`):
+
 1. Di **Terminal 3**, mulai perekaman kanal kontrol POX (`tcp port 6633`, durasi 25 detik):
    ```bash
    bash scripts/capture_stage2_evidence.sh pcap
@@ -64,6 +66,12 @@ sudo python3 topology/custom_topo.py
 3. **Target Sukses**: `*** Results: 0% dropped (30/30 received)`.
 4. **SCREENSHOT WAJIB #1 → `diagrams/pingall.png`**: Ambil screenshot **Terminal 2** yang memperlihatkan `=== Leaf-Spine 4x3 Aktif ===` + hasil `mininet> pingall` (`0% dropped`).
 5. **Screenshot Disarankan #1 → `diagrams/pox_stp_status.png`**: Ambil screenshot **Terminal 1** yang memperlihatkan log POX (`openflow.discovery` / `openflow.spanning_tree` memblokir port loop).
+6. **Analisis & Screenshot di Wireshark GUI → `diagrams/wireshark_openflow.png` *(Disarankan)***:
+   Buka file hasil capture langsung di **Wireshark GUI**:
+   ```bash
+   wireshark results/raw/openflow_capture.pcap &
+   ```
+   Masukkan **Display Filter** `openflow_v1` (atau `tcp.port == 6633`), lalu pastikan terlihat pesan kontrol `OFPT_PACKET_IN`, `OFPT_FLOW_MOD`, dan `OFPT_PACKET_OUT` dari POX Controller (`127.0.0.1:6633`).
 
 ### 4. Terminal 3 — Rekam & Tampilkan `ovs-ofctl dump-flows`
 Masih dengan Mininet berjalan di Terminal 2, jalankan di **Terminal 3**:
@@ -106,7 +114,7 @@ Setelah seluruh file bukti di VM selesai diambil:
 1. Pastikan file screenshot yang Anda simpan di folder `diagrams/` sudah bernama:
    - `diagrams/pingall.png` *(wajib)*
    - `diagrams/dump_flows.png` *(wajib)*
-   - *(opsional/disarankan)* `diagrams/vm_env_check.png`, `diagrams/pox_stp_status.png`, `diagrams/stp_failover.png`
+   - *(opsional/disarankan)* `diagrams/vm_env_check.png`, `diagrams/pox_stp_status.png`, `diagrams/wireshark_openflow.png`, `diagrams/stp_failover.png`
 2. Pastikan file data mentah di `results/raw/` sudah ada:
    - `results/raw/vm_env_info.txt`
    - `results/raw/flow_table.txt`

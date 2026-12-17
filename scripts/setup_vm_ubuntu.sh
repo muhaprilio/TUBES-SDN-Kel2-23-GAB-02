@@ -4,11 +4,11 @@
 # Tugas Besar SDN — Kelompok 2 (23-GAB-02) | Topologi Leaf-Spine 4x3 + POX (OpenFlow 1.0)
 #
 # Fitur:
-# 1. Instalasi Mininet, Open vSwitch, iperf3, tshark (non-interaktif)
+# 1. Instalasi Mininet, Open vSwitch, iperf3, Wireshark (GUI) & tshark (CLI)
 # 2. Instalasi POX Controller (noxrepo/pox, branch Python 3 halosaur/gar) di
 #    lingkungan Python 3.9 terisolasi (/opt/pox-venv) agar bebas error kompatibilitas
 #    Python 3.12 pada Ubuntu 24.04 LTS, lengkap dengan wrapper global /usr/local/bin/pox
-# 3. Smoke-test seluruh komponen termasuk modul POX (discovery, spanning_tree, l2_learning)
+# 3. Smoke-test seluruh komponen termasuk modul POX (discovery, spanning_tree, l2_learning) & Wireshark
 # 4. Ekspor otomatis spesifikasi nyata VM ke results/raw/vm_env_info.txt (untuk Tabel II)
 # ==============================================================================
 
@@ -29,7 +29,7 @@ echo -e "${BLUE} [Tahap 1] Setup VM Ubuntu — Kelompok 2 (23-GAB-02) | POX + Le
 echo -e "${BLUE}======================================================================${NC}"
 
 # ------------------------------------------------------------------------------
-# 1. Instalasi Paket Sistem (Mininet, Open vSwitch, iperf3, tshark)
+# 1. Instalasi Paket Sistem (Mininet, Open vSwitch, iperf3, Wireshark & tshark)
 # ------------------------------------------------------------------------------
 echo -e "\n${YELLOW}[1/4] Memperbarui indeks apt & menginstal paket jaringan inti...${NC}"
 sudo apt-get update -y
@@ -41,6 +41,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
     mininet \
     openvswitch-switch \
     iperf3 \
+    wireshark \
     tshark \
     iputils-ping \
     net-tools \
@@ -48,6 +49,8 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
     curl \
     git \
     ca-certificates
+
+sudo usermod -aG wireshark "${USER}" 2>/dev/null || true
 
 echo -e "${YELLOW}      Mengaktifkan service openvswitch-switch...${NC}"
 sudo systemctl enable --now openvswitch-switch
@@ -106,6 +109,7 @@ PY_POX_VER="$(/opt/pox-venv/bin/python --version 2>&1 | tr -d '\r')"
 POX_BRANCH="$(git -C /opt/pox rev-parse --abbrev-ref HEAD 2>&1 | tr -d '\r')"
 POX_COMMIT="$(git -C /opt/pox rev-parse --short HEAD 2>&1 | tr -d '\r')"
 IPERF_VER="$(iperf3 --version 2>&1 | head -n 1 | tr -d '\r')"
+WIRESHARK_VER="$(wireshark --version 2>&1 | head -n 1 | tr -d '\r')"
 TSHARK_VER="$(tshark --version 2>&1 | head -n 1 | tr -d '\r')"
 PING_VER="$(ping -V 2>&1 | head -n 1 | tr -d '\r')"
 
@@ -122,6 +126,7 @@ echo "      [PASS] Mininet        : ${MN_VER}"
 echo "      [PASS] Open vSwitch   : ${OVS_VER}"
 echo "      [PASS] POX Controller : branch ${POX_BRANCH} (${POX_COMMIT}), ${PY_POX_VER}"
 echo "      [PASS] iperf3         : ${IPERF_VER}"
+echo "      [PASS] Wireshark      : ${WIRESHARK_VER}"
 echo "      [PASS] tshark         : ${TSHARK_VER}"
 
 # ------------------------------------------------------------------------------
@@ -164,6 +169,7 @@ cat <<EOF > "${ENV_OUT_FILE}"
 - Modul POX      : openflow.discovery, openflow.spanning_tree (--no-flood --hold-down), forwarding.l2_learning
 - ping           : ${PING_VER}
 - iperf3         : ${IPERF_VER}
+- Wireshark      : ${WIRESHARK_VER}
 - tshark         : ${TSHARK_VER}
 
 ## B. Draf Siap Salin untuk TABEL II (report/tabel-2-lingkungan.md)
@@ -173,13 +179,16 @@ cat <<EOF > "${ENV_OUT_FILE}"
 | Mininet | Mininet ${MN_VER} |
 | Open vSwitch | ${OVS_VER} (Protokol OpenFlow 1.0) |
 | Controller | POX SDN Controller (branch \`${POX_BRANCH}\` @ \`${POX_COMMIT}\`, ${PY_POX_VER}, TCP port \`6633\`) — modul \`openflow.discovery\`, \`openflow.spanning_tree\` (\`--no-flood --hold-down\`), dan \`forwarding.l2_learning\` |
-| Alat ukur | \`ping\` (${PING_VER}), \`${IPERF_VER}\`, \`${TSHARK_VER}\` (Wireshark CLI) |
+| Alat ukur | \`ping\` (${PING_VER}), \`${IPERF_VER}\`, \`${WIRESHARK_VER}\` (GUI) & \`${TSHARK_VER}\` (CLI) |
 EOF
 
 echo -e "${GREEN}======================================================================${NC}"
 echo -e "${GREEN} [OK] Seluruh komponen Mininet, OVS, POX (OpenFlow 1.0 STP), iperf3,  ${NC}"
-echo -e "${GREEN}      dan tshark siap digunakan!                                      ${NC}"
+echo -e "${GREEN}      Wireshark (GUI), dan tshark siap digunakan!                     ${NC}"
 echo -e "${GREEN}======================================================================${NC}"
+echo -e "Catatan Wireshark GUI: agar capture non-root aktif di Wireshark GUI,"
+echo -e "  lakukan log out & log in ulang di VM (atau buka file hasil capture"
+echo -e "  memakai: ${YELLOW}wireshark results/raw/openflow_capture.pcap &${NC})."
 echo -e "Contoh menjalankan POX STP untuk Tahap 2:"
 echo -e "  ${YELLOW}pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning${NC}"
 echo -e "File data Tabel II tersimpan di: ${BLUE}${ENV_OUT_FILE}${NC}"
