@@ -85,24 +85,23 @@ bash scripts/capture_stage2_evidence.sh flows
 
 ## Tahap 3 — Verifikasi Mekanisme Link Failure `link s5 s1 down` (Skenario 3)
 
-Sebelum Anggota 3 mengambil data penuh 3× run untuk **Skenario 1 (Baseline)**, **Skenario 2 (Background Traffic)**, dan **Skenario 3 (Link Failure)**, pastikan mekanisme putus link `s5–s1` bekerja dengan baik:
+Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput**, `iperf3 -u` UDP untuk **Jitter & Packet Loss**) pada **Skenario 1 (Baseline)**, **Skenario 2 (Background Traffic)**, dan **Skenario 3 (Link Failure)**, pastikan mekanisme putus link `s5–s1` bekerja dengan baik:
 
 1. Pastikan di Terminal 2 `pingall` sudah `0% dropped`.
-2. Di **Terminal 2 (`mininet>`)**, jalankan ping cepat berinterval 0,2 detik di latar, lalu putus link aktif `s5–s1`:
+2. Di **Terminal 2 (`mininet>`)**, putus link aktif `s5–s1`:
    ```text
-   mininet> h1 ping -i 0.2 -c 100 10.0.0.5 > /tmp/s3_recovery_check.txt &
    mininet> link s5 s1 down
    ```
-3. **Catatan Alami POX Bawaan**: Karena memakai modul bawaan `forwarding.l2_learning`, *flow entry* lama memiliki *timeout* alami sekitar **10–30 detik** sebelum *failover* ke Spine cadangan (`s2`) aktif penuh. Tunggu **25–35 detik**, lalu cek hasil pemulihan ping di Terminal 2:
+3. **Catatan Alami POX Bawaan**: Karena memakai modul bawaan `forwarding.l2_learning`, *flow entry* lama memiliki *timeout* alami sekitar **10–30 detik** sebelum *failover* ke Spine cadangan (`s2`) aktif penuh. Tunggu **20–30 detik**, lalu pastikan jalur cadangan `h1 → h5` sudah pulih dengan tes cepat `iperf3` di Terminal 2:
    ```text
-   mininet> sh tail -n 25 /tmp/s3_recovery_check.txt
+   mininet> h5 iperf3 -s -D
+   mininet> h1 iperf3 -c 10.0.0.5 -t 10
    ```
-   *(Waktu jeda berhentinya balasan `icmp_seq` hingga nyambung kembali itulah nilai **STP recovery time** yang dicatat pada Skenario 3!)*
 4. Di **Terminal 3**, rekam bukti port `LINK_DOWN` dan perpindahan jalur ke `s2`:
    ```bash
    bash scripts/verify_stage3_failover.sh
    ```
-5. **Screenshot Disarankan #2 → `diagrams/stp_failover.png`**: Ambil screenshot berdampingan **Terminal 2** (`link s5 s1 down` + output `tail /tmp/s3_recovery_check.txt`) bersama hasil `verify_stage3_failover.sh`.
+5. **Screenshot Disarankan #2 → `diagrams/stp_failover.png`**: Ambil screenshot **Terminal 2** (`link s5 s1 down` + hasil tes `iperf3` jalur cadangan) bersama hasil `verify_stage3_failover.sh` di Terminal 3.
 
 *(Jika pengujian selesai, ketik `exit` di Terminal 2 dan tekan `Ctrl+C` di Terminal 1).*
 

@@ -27,7 +27,7 @@ Ikuti struktur dan batas ketat template resmi (`references/template laporan/Temp
    - `A. Software Defined Network dan OpenFlow` (pemisahan control/data plane, controller, OpenFlow).
    - `B. Mininet dan Controller` (Mininet sebagai emulator + controller POX OpenFlow 1.0 beserta modul `openflow.discovery`, `openflow.spanning_tree`, dan `forwarding.l2_learning`).
    - `C. Parameter QoS`: cantumkan persamaan bernomor `(1)`, `(2)`, `(3)` beserta definisi variabel dan jitter; rujuk di teks sebagai `persamaan (1)` dst.
-   - `D. Penelitian Terkait`: ringkas 3–5 penelitian sejenis (topologi, controller, parameter, hasil; lihat katalog di `docs/topology_and_references.md`) lalu jelaskan celah/perbedaan konkret Kelompok 2 terhadap paper referensi utama (pendekatan POX OF1.0 deterministik + STP bawaan tanpa beban Kafka/LSTM, pembakuan Leaf-Spine 4×3 + 6 host, 4 metrik QoS empiris + ITU-T/TIPHON, serta 3 skenario uji terstruktur *Baseline*, *Background Traffic*, & *Link Failure* `link s5 s1 down`).
+   - `D. Penelitian Terkait`: ringkas 3–5 penelitian sejenis (topologi, controller, parameter, hasil; lihat katalog di `docs/topology_and_references.md`) lalu jelaskan celah/perbedaan konkret Kelompok 2 terhadap paper referensi utama (pendekatan POX OF1.0 deterministik + STP bawaan tanpa beban Kafka/LSTM, pembakuan Leaf-Spine 4×3 + 6 host, **3 metrik QoS empiris `iperf3` — Throughput, Jitter, Packet Loss — dievaluasi dengan ETSI TIPHON** + analisis **Wireshark**, serta 3 skenario uji terstruktur *Baseline*, *Background Traffic*, & *Link Failure* `link s5 s1 down`).
 5. **Bagian III. Perancangan dan Metodologi:**
    - `A. Sumber dan Rancangan Topologi`: sumber `[n]`, alasan pemilihan, klarifikasi penyesuaian dari sumber asli (*Fig. 1* 2-Leaf vs *Section III.A* 3-Leaf, penyederhanaan menjadi 4 Spine × 3 Leaf = 7 switch / 12 link selaras *Sec. IV*, + 6 host `h1..h6` & parameter `TCLink`), rujukan `Gbr. 1` (asli di `diagrams/gbr1_asli.png`), `Gbr. 2` (rancangan di `diagrams/gbr2_rancangan.png`), dan `Tabel I` (`report/tabel-1-pemetaan.md`).
    - `B. Lingkungan Pengujian`: rujukan `Tabel II` (`report/tabel-2-lingkungan.md`).
@@ -35,7 +35,7 @@ Ikuti struktur dan batas ketat template resmi (`references/template laporan/Temp
 6. **Bagian IV. Hasil dan Pembahasan:**
    - `A. Pengujian Konektivitas dan Flow Table`: penjelasan isi screenshot `pingall` (`diagrams/pingall.png`) dan `ovs-ofctl dump-flows` (`diagrams/dump_flows.png`).
    - `B. Hasil Pengukuran QoS`: rujukan `Tabel III` (`report/tabel-3-qos.md`) dan grafik per parameter (`results/processed/grafik_<parameter>.png`).
-   - `C. Analisis`: perbandingan antarskenario, kaitan dengan topologi, perbandingan dengan standar QoS (ITU-T G.114 / ETSI TIPHON), serta perbandingan terhadap temuan paper *baseline*.
+   - `C. Analisis`: perbandingan antarskenario, kaitan dengan topologi, perbandingan dengan standar QoS (**ETSI TS 101 329-5 / TIPHON**), serta perbandingan terhadap temuan paper *baseline*.
 7. **Bagian V. Kesimpulan:**
    - Jawab langsung tujuan di Bagian I disertai angka hasil utama, tutup dengan saran pengembangan konkret.
 8. **Referensi (Gaya IEEE):**

@@ -39,10 +39,9 @@ SDN TUBES/
    - Tampilkan isi flow table menggunakan `ovs-ofctl dump-flows <switch>`.
 3. **Pengukuran Parameter QoS**
    - Host berperan sebagai **server** dan **client**.
-   - **Delay**: diukur dengan `ping`.
-   - **Throughput, Jitter, Packet Loss**: diukur dengan `iperf` / `iperf3`.
+   - **Throughput (TCP)**, **Jitter (UDP)**, dan **Packet Loss (UDP)**: diukur dengan **`iperf3`** (`iperf3` TCP dan `iperf3 -u` UDP), dilengkapi analisis paket kontrol OpenFlow 1.0 menggunakan **Wireshark** (`pingall` digunakan khusus untuk uji konektivitas 0% dropped).
    - Setiap skenario diulang **minimal 3 kali**, lalu dihitung nilai **rata-ratanya**.
-   - Disajikan dalam bentuk **tabel, grafik, dan analisis** (dibandingkan dengan standar QoS seperti **ITU-T** atau **ETSI TIPHON**).
+   - Disajikan dalam bentuk **tabel, 3 grafik (Throughput, Jitter, Packet Loss), dan analisis** berbasis standar **ETSI TS 101 329-5 (TIPHON)**.
 4. **Skenario Pengujian yang Direncanakan**
    - **Skenario 1 (Baseline / Normal)**: 1 client – 1 server tanpa beban tambahan.
    - **Skenario 2 (Background Traffic / Multi-Client)**: Penambahan client atau beban trafik latar untuk menguji dampak kepadatan trafik terhadap QoS.
@@ -102,5 +101,5 @@ cat results/raw/vm_env_info.txt
 - [ ] Arsip `TUBES_SDN_Kel<nomor>_<kode kelas>.zip` berisi:
   - [ ] Skrip topologi Mininet (`topology/*.py`)
   - [ ] Skrip/konfigurasi controller (`controller/*.py`)
-  - [ ] Data mentah `ping`, `iperf`/`iperf3`, dan packet capture (`results/raw/*`)
+  - [ ] Data mentah `iperf3` (TCP/UDP) dan packet capture Wireshark (`results/raw/*`)
   - [ ] Diagram & screenshot `pingall` / `ovs-ofctl dump-flows` (`diagrams/*`)

@@ -123,20 +123,20 @@
           <tr>
             <td><strong>Metrik QoS</strong></td>
             <td>Grafik hasil hanya fokus prediksi <em>latency</em> per Spine.</td>
-            <td><strong>4 metrik empiris lengkap</strong>: Delay (<code>ping</code>), Throughput TCP (<code>iperf3</code>), Jitter &amp; Packet Loss UDP (<code>iperf3 -u</code>) + standar <strong>ITU-T G.114 &amp; ETSI TIPHON</strong>.</td>
+            <td><strong>3 metrik empiris terukur</strong>: Throughput TCP (<code>iperf3</code>), Jitter &amp; Packet Loss UDP (<code>iperf3 -u</code>) + standar <strong>ETSI TIPHON</strong> + analisis <strong>Wireshark</strong>.</td>
           </tr>
           <tr>
             <td><strong>Skenario Uji</strong></td>
             <td>Transfer file sederhana &amp; estimasi penghapusan Spine.</td>
-            <td><strong>3 Skenario Wajib × 3 Run</strong>: (S1) Baseline, (S2) Background Traffic East-West, (S3) Link Failure (<code>link s5 s1 down</code>) + <strong>Recovery Time STP</strong>.</td>
+            <td><strong>3 Skenario Wajib × 3 Run</strong>: (S1) Baseline, (S2) Background Traffic East-West, (S3) Link Failure (<code>link s5 s1 down</code>) + uji QoS pasca-failover.</td>
           </tr>
         </tbody>
       </table>
 
       <div class="flow-grid">
-        <div class="flow-step"><strong>1. A1 + A2</strong><br/>Siapkan VM, skrip Leaf-Spine, POX STP, cek <code>pingall</code> &amp; failover</div>
+        <div class="flow-step"><strong>1. A1 + A2</strong><br/>Siapkan VM, skrip Leaf-Spine, POX STP, cek <code>pingall</code> &amp; Wireshark</div>
         <div class="flow-step"><strong>2. A3</strong><br/>Jalankan 3 Skenario × 3 Run → kirim log mentah (<code>.txt</code>) ke WA</div>
-        <div class="flow-step"><strong>3. A4</strong><br/>Hitung Tabel III, buat 4 grafik &amp; analisis standar TIPHON</div>
+        <div class="flow-step"><strong>3. A4</strong><br/>Hitung Tabel III, buat 3 grafik &amp; analisis standar TIPHON</div>
         <div class="flow-step"><strong>4. A5 (Paralel)</strong><br/>Buat Gbr. 1–2, tulis Bab II &amp; rapikan ≥ 10 Referensi IEEE</div>
         <div class="flow-step"><strong>5. A6 (Paralel→Final)</strong><br/>Tulis Bab I, satukan Word→PDF (6–8 hal), Slide 15 mnt &amp; ZIP H-1</div>
       </div>
@@ -162,7 +162,7 @@
         <div class="role-box">
           <div class="role-head"><h3>VM Utama, POX STP &amp; Failover</h3><span class="role-tag">Anggota 2</span></div>
           <ol>
-            <li>Siapkan <strong>VM Linux utama</strong> (Mininet, OVS, POX, <code>iperf3</code>, <code>tshark</code>) &amp; catat versinya ke <strong>Tabel II</strong>.</li>
+            <li>Siapkan <strong>VM Linux utama</strong> (Mininet, OVS, POX, <code>iperf3</code>, <strong>Wireshark</strong>, <code>tshark</code>) &amp; catat versinya ke <strong>Tabel II</strong>.</li>
             <li>Jalankan <strong>POX OpenFlow 1.0 bawaan (<code>openflow.discovery + openflow.spanning_tree + l2_learning</code>)</strong> agar topologi 12 link bebas loop.</li>
             <li>Verifikasi pemutusan link Spine aktif (<code>link s5 s1 down</code>) &amp; perpindahan jalur STP untuk Skenario 3.</li>
             <li>Tulis <strong>Bab III.B</strong> di Word &amp; bantu A3 saat uji S3.</li>
@@ -174,8 +174,8 @@
           <div class="role-head"><h3>Eksekutor Pengujian QoS (3 Skenario × 3 Run)</h3><span class="role-tag">Anggota 3</span></div>
           <ol>
             <li>Sepakati durasi &amp; rate uji bareng A1, A2, A4; lakukan <strong>dry-run 1×</strong> untuk cek format log.</li>
-            <li>Jalankan <strong>min. 3× pengulangan</strong> untuk S1 (Baseline <code>h1→h5</code>), S2 (Background Traffic <code>h2→h6, h3→h4</code>), &amp; S3 (Link Failure <code>link s5 s1 down</code> + <code>ping -i 0.2</code>).</li>
-            <li>Kumpulkan seluruh log teks <code>ping</code> &amp; <code>iperf3</code> TCP/UDP tanpa ada yang kosong.</li>
+            <li>Jalankan <strong>min. 3× pengulangan</strong> untuk S1 (Baseline <code>h1→h5</code>), S2 (Background Traffic <code>h2→h6, h3→h4</code>), &amp; S3 (Link Failure <code>link s5 s1 down</code>).</li>
+            <li>Kumpulkan seluruh log teks <code>iperf3</code> TCP (Throughput) &amp; UDP (Jitter, Packet Loss) tanpa ada yang kosong.</li>
             <li>Tulis <strong>Bab III.C (Skenario Pengujian)</strong> di Word.</li>
           </ol>
           <div class="deliverable"><strong>Kirim ke WA (untuk A4 &amp; A6):</strong> <code>A3_Log_Mentah_QoS_3Skenario.zip</code>, skrip uji QoS, <code>A3_Bab3C.docx</code>.</div>
@@ -185,10 +185,10 @@
           <div class="role-head"><h3>Pengolah Data, Grafik &amp; Analisis TIPHON</h3><span class="role-tag">Anggota 4</span></div>
           <ol>
             <li>Cek kelengkapan 9 set log mentah dari A3; hitung rata-rata (Excel/Sheets/Python) menjadi <strong>Tabel III</strong>.</li>
-            <li>Buat <strong>4 grafik tajam terpisah</strong> (Delay, Throughput, Packet Loss, Jitter) lengkap label &amp; satuan.</li>
-            <li>Tulis <strong>Bab IV.B &amp; IV.C</strong>: bandingkan persentase antarskenario (S1 vs S2 vs S3) &amp; klasifikasi <strong>ITU-T G.114 / ETSI TIPHON</strong>.</li>
+            <li>Buat <strong>3 grafik tajam terpisah</strong> (Throughput, Jitter, Packet Loss) lengkap label &amp; satuan.</li>
+            <li>Tulis <strong>Bab IV.B &amp; IV.C</strong>: bandingkan persentase antarskenario (S1 vs S2 vs S3) &amp; klasifikasi <strong>ETSI TIPHON</strong>.</li>
           </ol>
-          <div class="deliverable"><strong>Kirim ke WA (untuk A6):</strong> <code>A4_Rekap_Data_QoS.xlsx</code>, 4 gambar grafik <code>.png</code> (via Document), <code>A4_Tabel3_Bab4B_Bab4C.docx</code>.</div>
+          <div class="deliverable"><strong>Kirim ke WA (untuk A6):</strong> <code>A4_Rekap_Data_QoS.xlsx</code>, 3 gambar grafik <code>.png</code> (via Document), <code>A4_Tabel3_Bab4B_Bab4C.docx</code>.</div>
         </div>
 
         <div class="role-box">
@@ -221,7 +221,7 @@
         </thead>
         <tbody>
           <tr><td><strong>Minggu Ini (Sprint 1)</strong></td><td>2 VM siap jalan, skrip Mininet + POX STP beres, screenshot <code>pingall</code> &amp; <code>dump-flows</code> keluar, dry-run 1× lolos, Gbr. 1–2 &amp; draf Bab I–II selesai.</td></tr>
-          <tr><td><strong>Minggu Depan (Sprint 2)</strong></td><td>Pengambilan data penuh 3 skenario × 3 run selesai, Tabel III &amp; 4 grafik jadi, seluruh Bab I–V + Abstrak + Lampiran selesai disatukan di Word.</td></tr>
+          <tr><td><strong>Minggu Depan (Sprint 2)</strong></td><td>Pengambilan data penuh 3 skenario × 3 run selesai, Tabel III &amp; 3 grafik jadi, seluruh Bab I–V + Abstrak + Lampiran selesai disatukan di Word.</td></tr>
           <tr><td><strong>Minggu Presentasi (Sprint 3)</strong></td><td>Review silang angka, PDF final pas <strong>6–8 halaman</strong>, Slide 15 menit final, gladi bersih tim + simulasi Q&amp;A 5 menit, dan pengumpulan <strong><code>TUBES_SDN_Kel2_23-GAB-02.zip</code> maksimal H-1</strong>.</td></tr>
         </tbody>
       </table>

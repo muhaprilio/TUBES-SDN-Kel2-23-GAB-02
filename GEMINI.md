@@ -18,8 +18,8 @@ description: Aturan permanen workspace Tugas Besar SDN Kelompok 2 (23-GAB-02) �
 ## 3. Prinsip Non-1:1 Differentiation (Kontribusi Kelompok)
 - Paper sumber (`arXiv:2009.08492`) adalah *baseline*, BUKAN untuk disalin 1:1. Pertahankan pembeda inti kelompok di kode, skenario pengujian, dan narasi paper:
   1. **POX OpenFlow 1.0 Deterministik + STP Anti-Loop** (`openflow.discovery`, `openflow.spanning_tree --no-flood --hold-down`, `forwarding.l2_learning`) beserta verifikasi `ovs-ofctl -O OpenFlow10 dump-flows`, tanpa *overhead* pipeline Kafka / TensorFlow LSTM dari paper asli.
-  2. Peningkatan dari 1 metrik prediksi *latency* menjadi **4 metrik QoS empiris lengkap** (`ping` Delay, `iperf3` TCP Throughput, `iperf3 -u` UDP Jitter & Packet Loss; minimal 3× run per skenario) yang dievaluasi terhadap **ITU-T G.114** dan **ETSI TS 101 329-5 (TIPHON)**.
-  3. Skenario uji East-West terstruktur (**3 Skenario Wajib**: `Baseline`, `Background Traffic` paralel East-West, serta `Link/Spine Failure` `link s5 s1 down` + pengukuran *STP recovery time*).
+  2. Peningkatan dari 1 metrik prediksi *latency* menjadi **3 metrik QoS empiris terukur** (`iperf3` TCP **Throughput**, `iperf3 -u` UDP **Jitter & Packet Loss**; minimal 3× run per skenario) yang dievaluasi terhadap standar **ETSI TS 101 329-5 (TIPHON)**, dilengkapi analisis paket OpenFlow 1.0 di **Wireshark** *(tanpa kolom Delay; `pingall` dipakai khusus verifikasi konektivitas)*.
+  3. Skenario uji East-West terstruktur (**3 Skenario Wajib**: `Baseline`, `Background Traffic` paralel East-West, serta `Link/Spine Failure` `link s5 s1 down` + uji QoS pasca-failover).
   4. Pembakuan topologi **4 Spine × 3 Leaf (7 switch, 12 link)**, parameter `TCLink` (`100 Mbps, 2 ms` fabric; `100 Mbps, 1 ms` access), dan 6 host (`h1..h6`) untuk pengujian East-West.
 - Jangan menandai pendaftaran topologi selesai atau mengisi angka QoS sebelum ada konfirmasi pendaftaran dosen dan log mentah nyata di `results/raw/`.
 

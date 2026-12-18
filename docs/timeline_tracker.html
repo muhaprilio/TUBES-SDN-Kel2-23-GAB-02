@@ -189,7 +189,7 @@
         <div class="between" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;">
           <div>
             <div style="font-weight:700;">Checklist Pengambilan Data Mentah (<span class="mono">results/raw/</span>)</div>
-            <div class="muted">Wajib minimal <strong>3× pengulangan</strong> per skenario untuk Delay (<span class="mono">ping</span>), Throughput TCP (<span class="mono">iperf3</span>), serta Jitter &amp; Packet Loss UDP (<span class="mono">iperf3 -u</span>).</div>
+            <div class="muted">Wajib minimal <strong>3× pengulangan</strong> per skenario untuk <strong>Throughput TCP</strong> (<span class="mono">iperf3</span>) serta <strong>Jitter &amp; Packet Loss UDP</strong> (<span class="mono">iperf3 -u</span>).</div>
           </div>
           <span id="qosSummaryBadge" class="badge"></span>
         </div>
@@ -215,7 +215,7 @@
       { id: "A1", title: "Topologi, Mininet & Bukti Konektivitas", short: "custom_topo, VM #1, pingall, Bab III.A & IV.A" },
       { id: "A2", title: "POX STP, Failover & VM Utama", short: "VM #2, Tabel II, POX STP, Failover, Bab III.B" },
       { id: "A3", title: "QoS Benchmark Executor (3 Skenario)", short: "run_qos_tests.py, 9 set log raw, Bab III.C" },
-      { id: "A4", title: "Data Analyst, Grafik & TIPHON", short: "parse_qos, 4 grafik 300 DPI, Tabel III, Bab IV.B–C" },
+      { id: "A4", title: "Data Analyst, Grafik & TIPHON", short: "parse_qos, 3 grafik 300 DPI, Tabel III, Bab IV.B–C" },
       { id: "A5", title: "Diagram, Tinjauan Pustaka & IEEE", short: "Gbr. 1–2, Bab II A–D, ≥10 Referensi IEEE" },
       { id: "A6", title: "Pendahuluan, Paper, Slide & ZIP", short: "Bab I, DOCX 6–8 hal, Abstrak, Slide & ZIP H-1" }
     ];
@@ -223,22 +223,22 @@
     const DEFAULT_TASKS = [
       { id: "T01", sprint: "Pre-Sprint", target: "Selesai (2 Mg Lalu)", role: "Tim", title: "Registrasi judul & sumber topologi Opsi 4: Leaf-Spine (Sultan et al., 2020 — arXiv:2009.08492) ke dosen", deliverable: "Konfirmasi pendaftaran dosen", status: "Selesai", note: "Sudah didaftarkan 2 minggu lalu" },
       { id: "T02", sprint: "Sprint 1", target: "Hari 1–2", role: "A1", title: "Susun Tabel I Pemetaan Node (4 Spine s1..s4, 3 Leaf s5..s7, 6 Host h1..h6 & klarifikasi Fig.1 vs Sec.III.A/IV)", deliverable: "report/tabel-1-pemetaan.md", status: "Belum", note: "Draf referensi ada di docs/topology_and_references.md" },
-      { id: "T03", sprint: "Sprint 1", target: "Hari 1–2", role: "A2", title: "Setup VM Linux utama (#2): Mininet, OVS, POX, iperf3, tshark & isi Tabel II Lingkungan Pengujian", deliverable: "report/tabel-2-lingkungan.md", status: "Belum", note: "Catat output versi mn/ovs-vsctl/pox/iperf3 dari vm_env_info.txt" },
+      { id: "T03", sprint: "Sprint 1", target: "Hari 1–2", role: "A2", title: "Setup VM Linux utama (#2): Mininet, OVS, POX, iperf3, Wireshark & isi Tabel II Lingkungan Pengujian", deliverable: "report/tabel-2-lingkungan.md", status: "Belum", note: "Catat output versi mn/ovs-vsctl/pox/iperf3/wireshark dari vm_env_info.txt" },
       { id: "T04", sprint: "Sprint 1", target: "Hari 1–3", role: "A1", title: "Siapkan VM Linux cadangan (#1) agar pengujian tidak bergantung pada 1 laptop saja", deliverable: "VM cadangan siap pakai", status: "Belum", note: "Samakan versi paket dengan VM utama A2" },
       { id: "T05", sprint: "Sprint 1", target: "Hari 1–3", role: "A5", title: "Simpan gambar topologi asli (gbr1_asli.png) & finalisasi gbr2_rancangan.png (s1..s7, h1..h6)", deliverable: "diagrams/gbr1_asli.png; gbr2_rancangan.png", status: "Belum", note: "Draft gbr2_rancangan.drawio/.png sudah ada di diagrams/" },
       { id: "T06", sprint: "Sprint 1", target: "Hari 1–4", role: "A6", title: "Siapkan dokumen kerja berbasis template DOCX resmi, kerangka slide, & tulis draf Bagian I (Pendahuluan)", deliverable: "report/draft-paper.md; slides/", status: "Belum", note: "Tegaskan kontribusi non-1:1 vs Sultan et al. (2020)" },
       { id: "T07", sprint: "Sprint 1", target: "Hari 2–4", role: "A5", title: "Tulis draf Bagian II (Tinjauan Pustaka A–D: SDN/OpenFlow, Mininet/POX, Persamaan QoS 1–3, Penelitian Terkait)", deliverable: "Draf Bagian II", status: "Belum", note: "Gunakan daftar open-access di docs/topology_and_references.md" },
       { id: "T08", sprint: "Sprint 1", target: "Hari 2–4", role: "A3", title: "Sepakati IP, durasi uji, & parameter TCLink (bw & delay) bersama A1–A4 lalu buat kerangka run_qos_tests.py", deliverable: "scripts/run_qos_tests.py", status: "Belum", note: "Pakai naming log baku di results/raw/" },
-      { id: "T09", sprint: "Sprint 1", target: "Hari 2–4", role: "A4", title: "Buat kerangka skrip parser (parse_qos.py) & generator 4 grafik 300 DPI (plot_qos.py)", deliverable: "scripts/parse_qos.py; plot_qos.py", status: "Belum", note: "Ikuti Persamaan (1)–(3) di template DOCX" },
+      { id: "T09", sprint: "Sprint 1", target: "Hari 2–4", role: "A4", title: "Buat kerangka skrip parser (parse_qos.py) & generator 3 grafik 300 DPI (plot_qos.py)", deliverable: "scripts/parse_qos.py; plot_qos.py", status: "Belum", note: "Throughput TCP serta Jitter & Packet Loss UDP sesuai ETSI TIPHON" },
       { id: "T10", sprint: "Sprint 1", target: "Hari 3–5", role: "A1", title: "Tulis skrip Mininet topology/custom_topo.py (7 switch DPID 1..7, 12 link Spine–Leaf TCLink, 6 host h1..h6)", deliverable: "topology/custom_topo.py", status: "Belum", note: "Wajib >= 5 switch & sinkron dengan gbr2_rancangan.png" },
       { id: "T11", sprint: "Sprint 1", target: "Hari 4–6", role: "A2", title: "Jalankan POX Controller OpenFlow 1.0 (openflow.spanning_tree + l2_learning) & verifikasi bebas broadcast storm", deliverable: "controller/start_pox_stp.sh", status: "Belum", note: "Catat detail konfigurasi untuk Bagian III.B" },
       { id: "T12", sprint: "Sprint 1", target: "Hari 5–6", role: "A1", title: "Jalankan pingall (0% dropped) & ovs-ofctl -O OpenFlow10 dump-flows; simpan bukti & tulis Bagian III.A & IV.A", deliverable: "diagrams/pingall.png; dump_flows.png; flow_table.txt", status: "Belum", note: "Wajib lulus sebelum uji QoS penuh" },
       { id: "T13", sprint: "Sprint 1", target: "Hari 5–7", role: "A2", title: "Uji mekanisme pemutusan link Spine aktif (link s5 s1 down) & verifikasi failover STP (verify_stage3_failover.sh)", deliverable: "results/raw/stp_failover_verify.txt", status: "Belum", note: "Pastikan jalur cadangan via s2 aktif saat s5–s1 diputus" },
-      { id: "T14", sprint: "Sprint 1", target: "Hari 6–7", role: "A3", title: "Lakukan dry-run 1x untuk 3 skenario wajib (Baseline, Background Traffic, Link Failure) & cek format log bersama A4", deliverable: "Log dry-run & verifikasi parser A4", status: "Belum", note: "Pastikan output ping & iperf3 TCP/UDP terbaca mulus" },
-      { id: "T15", sprint: "Sprint 2", target: "Hari 1–3", role: "A3", title: "Eksekusi penuh Skenario 1 (Baseline) & Skenario 2 (Background Traffic) min. 3x pengulangan (ping, iperf3 TCP/UDP)", deliverable: "results/raw/s1_* & s2_* (run1..3)", status: "Belum", note: "Beri jeda cooldown 3–5 detik antar-run" },
-      { id: "T16", sprint: "Sprint 2", target: "Hari 2–4", role: "A3", title: "Eksekusi penuh Skenario 3 (Link Failure link s5 s1 down + recovery STP bersama A2) min. 3x run", deliverable: "results/raw/s3_* (run1..3)", status: "Belum", note: "Ukur recovery time STP pakai ping -i 0.2 saat link putus" },
+      { id: "T14", sprint: "Sprint 1", target: "Hari 6–7", role: "A3", title: "Lakukan dry-run 1x untuk 3 skenario wajib (Baseline, Background Traffic, Link Failure) & cek format log bersama A4", deliverable: "Log dry-run & verifikasi parser A4", status: "Belum", note: "Pastikan output iperf3 TCP (Throughput) & UDP (Jitter/Loss) terbaca mulus" },
+      { id: "T15", sprint: "Sprint 2", target: "Hari 1–3", role: "A3", title: "Eksekusi penuh Skenario 1 (Baseline) & Skenario 2 (Background Traffic) min. 3x pengulangan (iperf3 TCP & UDP)", deliverable: "results/raw/s1_* & s2_* (run1..3)", status: "Belum", note: "Beri jeda cooldown 3–5 detik antar-run" },
+      { id: "T16", sprint: "Sprint 2", target: "Hari 2–4", role: "A3", title: "Eksekusi penuh Skenario 3 (Link Failure link s5 s1 down bersama A2) min. 3x run (iperf3 TCP & UDP)", deliverable: "results/raw/s3_* (run1..3)", status: "Belum", note: "Ukur Throughput, Jitter, & Packet Loss pasca-failover ke jalur s2" },
       { id: "T17", sprint: "Sprint 2", target: "Hari 3–4", role: "A4", title: "Validasi kelengkapan seluruh file log (9 set run = 3 skenario x 3 run) di results/raw/ & tulis draf Bagian III.C bersama A3", deliverable: "Checklist log utuh & Draf Bagian III.C", status: "Belum", note: "Pastikan tidak ada file log kosong/error" },
-      { id: "T18", sprint: "Sprint 2", target: "Hari 4–5", role: "A4", title: "Jalankan parse_qos.py -> rekap_qos.csv & Tabel III, hasilkan 4 grafik 300 DPI, lalu tulis Bagian IV.B & IV.C", deliverable: "rekap_qos.csv; tabel-3-qos.md; 4 PNG 300 DPI", status: "Belum", note: "Evaluasi hasil terhadap standar ITU-T G.114 & ETSI TIPHON" },
+      { id: "T18", sprint: "Sprint 2", target: "Hari 4–5", role: "A4", title: "Jalankan parse_qos.py -> rekap_qos.csv & Tabel III, hasilkan 3 grafik 300 DPI, lalu tulis Bagian IV.B & IV.C", deliverable: "rekap_qos.csv; tabel-3-qos.md; 3 PNG 300 DPI", status: "Belum", note: "Evaluasi hasil terhadap standar ETSI TS 101 329-5 (TIPHON)" },
       { id: "T19", sprint: "Sprint 2", target: "Hari 5–6", role: "A5", title: "Lengkapi >= 10 Referensi gaya IEEE (min. 5 jurnal/prosiding) & sinkronkan nomor sitasi [1]..[n]", deliverable: "Daftar Referensi IEEE final", status: "Belum", note: "Urutkan sesuai kemunculan pertama di teks" },
       { id: "T20", sprint: "Sprint 2", target: "Hari 5–7", role: "A6", title: "Gabungkan seluruh bagian (I–V) ke DOCX, tulis Abstrak (150–250 kata tanpa sitasi), Kesimpulan & Lampiran A–C", deliverable: "Draf lengkap paper 6–8 halaman", status: "Belum", note: "Cek seluruh rujukan Gbr.1–2, Tabel I–III, & Persamaan (1)–(3)" },
       { id: "T21", sprint: "Sprint 3", target: "H-4 s.d. H-3", role: "Tim", title: "Review silang angka Tabel I–III, grafik, flow table, & lengkapi catatan alat bantu AI di report/ai-usage-log.md", deliverable: "Log review & report/ai-usage-log.md", status: "Belum", note: "Samakan angka di Abstrak, Tabel III, & Kesimpulan" },
@@ -252,14 +252,14 @@
     const QOS_SCENARIOS = [
       { id: "s1", name: "Skenario 1 — Baseline East-West", desc: "1 client (h1 di Leaf-1) → 1 server (h5 di Leaf-3) tanpa beban latar", prefix: "s1" },
       { id: "s2", name: "Skenario 2 — Background Traffic East-West", desc: "h1 → h5 bersamaan trafik latar paralel (h2 → h6 & h3 → h4)", prefix: "s2" },
-      { id: "s3", name: "Skenario 3 — Link/Spine Failure (+ Recovery Time)", desc: "Pemutusan 1 link aktif Spine–Leaf (link s5 s1 down) + ukur recovery time STP", prefix: "s3" }
+      { id: "s3", name: "Skenario 3 — Link/Spine Failure", desc: "Pemutusan 1 link aktif Spine–Leaf (link s5 s1 down) lalu uji QoS pasca-failover ke s2", prefix: "s3" }
     ];
 
     function createDefaultQosRuns() {
       const obj = {};
       QOS_SCENARIOS.forEach(sc => {
         [1, 2, 3].forEach(run => {
-          ["ping", "tcp", "udp"].forEach(m => {
+          ["tcp", "udp"].forEach(m => {
             obj[`${sc.id}_r${run}_${m}`] = false;
           });
         });
@@ -464,22 +464,22 @@
       badge.style.color = doneRuns === keys.length ? "var(--success)" : "var(--primary)";
 
       grid.innerHTML = QOS_SCENARIOS.map(sc => {
-        const scKeys = [1, 2, 3].flatMap(r => ["ping", "tcp", "udp"].map(m => `${sc.id}_r${r}_${m}`));
+        const scKeys = [1, 2, 3].flatMap(r => ["tcp", "udp"].map(m => `${sc.id}_r${r}_${m}`));
         const scDone = scKeys.filter(k => state.qosRuns[k]).length;
         return `
           <div class="member-card">
             <div class="between" style="align-items:flex-start;">
               <div><strong>${sc.name}</strong><div class="muted">${sc.desc}</div></div>
-              <strong class="mono" style="color:${scDone === 9 ? 'var(--success)' : 'var(--primary)'};">${scDone}/9</strong>
+              <strong class="mono" style="color:${scDone === 6 ? 'var(--success)' : 'var(--primary)'};">${scDone}/6</strong>
             </div>
             <div class="table-wrap">
               <table style="min-width:100%;text-align:center;">
-                <thead><tr><th style="text-align:left;">Pengulangan</th><th style="text-align:center;">Delay (ping)</th><th style="text-align:center;">TCP (iperf3)</th><th style="text-align:center;">UDP Jitter/Loss</th></tr></thead>
+                <thead><tr><th style="text-align:left;">Pengulangan</th><th style="text-align:center;">Throughput TCP (iperf3)</th><th style="text-align:center;">Jitter &amp; Loss UDP (iperf3 -u)</th></tr></thead>
                 <tbody>
                   ${[1, 2, 3].map(r => `
                     <tr>
                       <td style="text-align:left;" class="mono muted">${sc.prefix}_run${r}</td>
-                      ${["ping", "tcp", "udp"].map(m => {
+                      ${["tcp", "udp"].map(m => {
                         const key = `${sc.id}_r${r}_${m}`;
                         return `<td><input data-qkey="${key}" type="checkbox" class="qos-check" style="width:16px;height:16px;cursor:pointer;" ${state.qosRuns[key] ? "checked" : ""} /></td>`;
                       }).join("")}

@@ -70,14 +70,15 @@ def run():
         link=TCLink,
     )
 
-    net.start()
+    net.start()  # Menyalakan 7 switch, 6 host, 18 link, dan menyambungkan switch ke POX
+    # Pesan pengingat di layar terminal (tidak mengubah perilaku jaringan)
     print('\n=== Leaf-Spine 4x3 Aktif (7 Switch, 12 Link, 6 Host) ===')
     print('Tunggu 15-20 detik hingga POX Spanning Tree stabil, lalu ketik: pingall')
     print('Uji Skenario 3 (Link Failure): link s5 s1 down\n')
     try:
-        CLI(net)
+        CLI(net)  # Membuka prompt interaktif mininet> (pingall, iperf3, link down, dll.)
     finally:
-        net.stop()
+        net.stop()  # Otomatis mematikan & membersihkan switch/interface saat exit atau Ctrl+C
 
 
 topos = {

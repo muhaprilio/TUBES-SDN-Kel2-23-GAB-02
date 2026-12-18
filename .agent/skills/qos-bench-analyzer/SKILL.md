@@ -9,17 +9,16 @@ description: Merancang skrip otomasi pengujian QoS (ping & iperf/iperf3) minimal
 
 # Input Gate (Wajib Ada Sebelum Eksekusi)
 Tentukan mode kerja terlebih dahulu:
-- **Mode A (Persiapan & Skrip Uji):** Wajib tahu daftar skenario (mendukung 3 skenario standar maupun 4 skenario diferensiasi: Skenario 1 Baseline/Normal, Skenario 2A Background Traffic Tanpa QoS, Skenario 2B Background Traffic + OVS HTB QoS Queue [opsional], dan Skenario 3 Link/Spine Failure + pengukuran *STP recovery time*), host Server & Client, durasi uji (detik), dan target bandwidth UDP untuk uji jitter & packet loss.
+- **Mode A (Persiapan & Skrip Uji):** Wajib tahu daftar skenario (**3 Skenario Wajib aktif workspace**: Skenario 1 Baseline/Normal, Skenario 2 Background Traffic East-West, Skenario 3 Link Failure `link s5 s1 down`), host Server & Client, durasi uji (detik), dan target bandwidth UDP untuk uji jitter & packet loss. *(Pilihan aktif Kelompok 2: **3 metrik QoS via `iperf3`**: Throughput TCP, Jitter UDP, & Packet Loss UDP — tanpa kolom Delay; Wireshark untuk capture OpenFlow 1.0).*
 - **Mode B (Parsing, Grafik & Analisis):** Wajib ada file log mentah di folder `results/raw/` minimal 3 pengulangan (`run1`, `run2`, `run3`) per skenario. **Jika file belum ada, BERHENTI dan minta pengguna menjalankan Mode A terlebih dahulu.**
 
 # Prosedur Eksekusi Deterministik
 
 ## Mode A: Persiapan Skenario & Skrip Otomasi
 1. Buat skrip pengujian di `scripts/run_qos_tests.py` (atau `.sh`) dengan konvensi penamaan log baku di `results/raw/`:
-   - `results/raw/<skenario>_ping_run<1|2|3>.txt`
-   - `results/raw/<skenario>_iperf_tcp_run<1|2|3>.txt` (untuk Throughput)
-   - `results/raw/<skenario>_iperf_udp_run<1|2|3>.txt` (untuk Jitter & Packet Loss)
-   - `results/raw/<skenario>_recovery_ping_run<1|2|3>.txt` (opsional, untuk mencatat *STP recovery time* via `ping -i 0.2` saat link/spine failure)
+   - `results/raw/<skenario>_iperf_tcp_run<1|2|3>.txt` (untuk **Throughput**)
+   - `results/raw/<skenario>_iperf_udp_run<1|2|3>.txt` (untuk **Jitter & Packet Loss**)
+   - *(Opsional bila suatu saat Delay diminta: `results/raw/<skenario>_ping_run<1|2|3>.txt`)*
 2. Pastikan setiap skenario dijalankan **minimal 3 kali pengulangan** dengan jeda cooldown 3–5 detik antar-run agar buffer bersih.
 3. Dokumentasikan perintah persis, durasi, jumlah paket `ping` (mis. `-c 30` atau `-c 50`), dan peran server/client untuk bahan Bagian III.C.
 
@@ -35,17 +34,16 @@ Tentukan mode kerja terlebih dahulu:
    - Format seluruh angka menjadi 2 desimal (kecuali jika packet loss sangat kecil, tampilkan hingga 3 desimal agar tidak terpotong menjadi `0.00%`).
    - Simpan tabel rekap rata-rata ke `results/processed/rekap_qos.csv` untuk arsip olah data.
 3. **Output Tabel III (`report/tabel-3-qos.md`):**
-   - Gunakan struktur kolom wajib:
-     `| Skenario | Delay (ms) | Throughput (Mbps) | Packet loss (%) | Jitter (ms) |`
+   - Gunakan struktur kolom aktif Kelompok 2 (3 metrik `iperf3`):
+     `| Skenario | Throughput (Mbps) | Packet loss (%) | Jitter (ms) |`
    - Sertakan lampiran ringkasan angka per-run (`run1`, `run2`, `run3`) di bagian komentar/catatan bawah agar bisa diaudit saat tanya jawab.
 4. **Generasi Grafik (`scripts/plot_qos.py`):**
-   - Buat grafik batang/garis terpisah per parameter (Delay, Throughput, Packet Loss, Jitter) menggunakan `matplotlib`.
+   - Buat **3 grafik** batang/garis terpisah per parameter (**Throughput**, **Jitter**, **Packet Loss**) menggunakan `matplotlib`.
    - Spesifikasi wajib: resolusi `300 DPI`, label sumbu berbahasa Indonesia lengkap dengan satuan, nilai angka ditampilkan di atas setiap batang, simpan ke `results/processed/grafik_<parameter>.png`.
 5. **Penyusunan Poin Analisis (Bagian IV.C):**
-   - Bandingkan performa antarskenario secara kuantitatif (persentase naik/turun).
-   - Jika Skenario 2A (Tanpa QoS) dan 2B (OVS HTB QoS Queue) dijalankan, soroti perbandingan efektivitas antrean QoS serta dampak *STP recovery time* pada Skenario 3.
-   - Kaitkan angka dengan karakteristik topologi (jumlah hop, bottleneck link, mekanisme instalasi flow rule OpenFlow).
-   - Petakan dan bandingkan hasil dengan kategori standar **ITU-T G.114** dan **ETSI TS 101 329-5 (TIPHON)** (sudah tersedia di `docs/topology_and_references.md`), dan tandai sumber standar lain dengan `[PERLU VERIFIKASI REFERENSI]` jika belum ada di daftar pustaka.
+   - Bandingkan performa antarskenario secara kuantitatif (persentase naik/turun) antara Skenario 1, Skenario 2, dan Skenario 3.
+   - Kaitkan angka dengan karakteristik topologi (jumlah hop Leaf-Spine 4×3, bottleneck link, mekanisme instalasi flow rule OpenFlow 1.0 & failover STP).
+   - Petakan dan bandingkan hasil dengan kategori standar **ETSI TS 101 329-5 (TIPHON)** (sudah tersedia di `docs/topology_and_references.md`), dan tandai sumber standar lain dengan `[PERLU VERIFIKASI REFERENSI]` jika belum ada di daftar pustaka.
 
 # Guardrails (Larangan Keras)
 - DILARANG KERAS mengarang, menebak, atau menyimulasikan angka QoS jika log di `results/raw/` tidak ada.
