@@ -64,7 +64,7 @@ SDN TUBES/
 ### Fase 2 — Persiapan VM Linux (VirtualBox / VMware)
 Simulasi dijalankan di VM Linux (Ubuntu 20.04 / 22.04 / 24.04 LTS). Jalankan skrip setup otomatis di repo untuk memasang Mininet, OVS, `iperf3`, **Wireshark (GUI)**, `tshark` (CLI), dan **POX Controller** (`noxrepo/pox` Python 3.9 venv di `/opt/pox-venv` + wrapper `/usr/local/bin/pox`):
 ```bash
-bash scripts/setup_vm_ubuntu.sh
+sudo bash scripts/setup_vm_ubuntu.sh
 ```
 Verifikasi instalasi di VM:
 ```bash
@@ -78,7 +78,7 @@ cat results/raw/vm_env_info.txt
 
 ### Fase 3 — Implementasi & Pengujian QoS
 - [ ] Buat skrip topologi Mininet di `topology/` sesuai Tabel Pemetaan Node.
-- [ ] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
+- [ ] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`sudo pox log.level --INFO openflow.discovery --eat-early-packets openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
 - [ ] Jalankan `pingall` dan simpan screenshot ke `diagrams/`.
 - [ ] Jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (dan `s1`) lalu simpan hasil/screenshot ke `diagrams/`.
 - [ ] Jalankan pengukuran QoS untuk Skenario 1, 2, dan 3 (masing-masing **min. 3 kali pengulangan**), simpan log mentah ke `results/raw/`.

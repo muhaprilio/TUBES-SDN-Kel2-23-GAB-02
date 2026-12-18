@@ -4,8 +4,8 @@
 # Kelompok 2 (23-GAB-02) — Jalankan di Terminal 3 saat Mininet + POX sedang aktif
 #
 # Pemakaian:
-#   bash scripts/capture_stage2_evidence.sh pcap   -> Rekam tshark tcp port 6633
-#   bash scripts/capture_stage2_evidence.sh flows  -> Simpan flow table s1..s7
+#   sudo bash scripts/capture_stage2_evidence.sh pcap   -> Rekam tshark tcp port 6633
+#   sudo bash scripts/capture_stage2_evidence.sh flows  -> Simpan flow table s1..s7
 # ==============================================================================
 
 set -euo pipefail
@@ -26,8 +26,8 @@ mkdir -p "${RAW_DIR}"
 
 usage() {
     echo "Pemakaian:"
-    echo "  bash scripts/capture_stage2_evidence.sh pcap   # Rekam OpenFlow 1.0 (port 6633) selama 25 detik"
-    echo "  bash scripts/capture_stage2_evidence.sh flows  # Simpan & tampilkan dump-flows untuk screenshot"
+    echo "  sudo bash scripts/capture_stage2_evidence.sh pcap   # Rekam OpenFlow 1.0 (port 6633) selama 25 detik"
+    echo "  sudo bash scripts/capture_stage2_evidence.sh flows  # Simpan & tampilkan dump-flows untuk screenshot"
 }
 
 MODE="${1:-}"
@@ -45,6 +45,11 @@ case "${MODE}" in
         echo -e "${YELLOW}>>> 'pingall' di Terminal 2 (Mininet) dalam 25 detik ke depan!${NC}\n"
 
         sudo tshark -i lo -f "tcp port 6633" -a duration:25 -w "${PCAP_FILE}"
+        sudo chmod 644 "${PCAP_FILE}"
+        TARGET_USER="${SUDO_USER:-${USER}}"
+        if [ -n "${TARGET_USER}" ] && [ "${TARGET_USER}" != "root" ]; then
+            sudo chown "${TARGET_USER}:${TARGET_USER}" "${RAW_DIR}" "${PCAP_FILE}"
+        fi
 
         echo -e "\n${GREEN}[OK] Packet capture tersimpan di: ${PCAP_FILE}${NC}"
         echo -e "${BLUE}--- Ringkasan Paket OpenFlow 1.0 (20 paket pertama) ---${NC}"
@@ -81,6 +86,11 @@ case "${MODE}" in
                 echo ""
             done
         } > "${FLOW_FILE}"
+        sudo chmod 644 "${FLOW_FILE}"
+        TARGET_USER="${SUDO_USER:-${USER}}"
+        if [ -n "${TARGET_USER}" ] && [ "${TARGET_USER}" != "root" ]; then
+            sudo chown "${TARGET_USER}:${TARGET_USER}" "${RAW_DIR}" "${FLOW_FILE}"
+        fi
 
         echo -e "${GREEN}[OK] Seluruh status port & flow table s1..s7 tersimpan di: ${FLOW_FILE}${NC}\n"
         echo -e "${BLUE}======================================================================${NC}"

@@ -15,7 +15,7 @@ NC='\033[0m'
 
 if ! command -v pox >/dev/null 2>&1; then
     echo -e "${RED}[ERROR] Perintah 'pox' tidak ditemukan di /usr/local/bin/pox.${NC}"
-    echo -e "Jalankan Tahap 1 terlebih dahulu: ${YELLOW}bash scripts/setup_vm_ubuntu.sh${NC}"
+    echo -e "Jalankan Tahap 1 terlebih dahulu: ${YELLOW}sudo bash scripts/setup_vm_ubuntu.sh${NC}"
     exit 1
 fi
 
@@ -36,7 +36,9 @@ echo -e " Biarkan terminal ini tetap terbuka selama simulasi Mininet berjalan."
 echo -e " Tekan ${YELLOW}Ctrl+C${NC} untuk menghentikan controller setelah selesai."
 echo -e "${BLUE}======================================================================${NC}\n"
 
-exec pox \
+POX_BIN="$(command -v pox)"
+
+exec sudo "${POX_BIN}" \
     log.level --INFO \
     openflow.discovery --eat-early-packets \
     openflow.spanning_tree --no-flood --hold-down \

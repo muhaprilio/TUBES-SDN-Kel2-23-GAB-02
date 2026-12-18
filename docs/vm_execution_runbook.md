@@ -3,8 +3,9 @@
 Panduan ini disusun khusus untuk porsi **Anggota 1 + Anggota 2** (**Kelompok 2 — 23-GAB-02**) menggunakan **Mode Sederhana** (**POX bawaan murni + 3 Skenario Wajib**). Seluruh file dan skrip sudah terpasang di GitHub, jadi di dalam **VM Ubuntu** Anda cukup melakukan **1 kali `git pull`** lalu mengikuti langkah di bawah secara berurutan.
 
 > **Strategi Eksekusi yang Disarankan**:
-> - **Tahap 1 (Setup VM)**: Gunakan **skrip** (`bash scripts/setup_vm_ubuntu.sh`) agar instalasi Mininet, OVS, Wireshark, dan Python 3.9 terisolasi untuk POX berjalan mulus tanpa error manual.
+> - **Tahap 1 (Setup VM)**: Gunakan **skrip** (`sudo bash scripts/setup_vm_ubuntu.sh`) agar instalasi Mininet, OVS, Wireshark, dan Python 3.9 terisolasi untuk POX berjalan mulus tanpa error manual.
 > - **Tahap 2 & Tahap 3 (Simulasi & Bukti)**: Setiap langkah menyediakan **Metode Utama (Recommended — Manual Terminal + Wireshark GUI)** agar alur mudah dipahami, perintah asli terlihat langsung pada screenshot laporan/PPT, dan mudah dijelaskan saat Q&A. **Alternatif Cepat (Via Skrip)** tetap dipertahankan di setiap langkah bila ingin otomatisasi log sekaligus.
+> - **Aturan `sudo` vs `git`**: Seluruh perintah setup, POX, Mininet, OVS, dan Wireshark langsung memakai **`sudo`** agar tidak perlu mengubah privilege/grup user VM; sebaliknya, seluruh perintah **`git` (`git pull`, `git add`, `git commit`, `git push`) WAJIB dijalankan TANPA `sudo`** agar kredensial GitHub & ownership repository tidak terkena error `dubious ownership`.
 
 > **Tips Screenshot Terminal**: Perbesar font terminal VM (`13–14 pt`), gunakan jendela yang rapi tanpa terpotong horizontal, dan simpan file `.png` ke folder `diagrams/`.
 
@@ -29,11 +30,11 @@ git pull
 
 Jalankan satu kali di terminal VM:
 ```bash
-bash scripts/setup_vm_ubuntu.sh
+sudo bash scripts/setup_vm_ubuntu.sh
 cat results/raw/vm_env_info.txt
 ```
-- **Target Sukses**: Muncul pesan hijau `[OK] Seluruh komponen Mininet, OVS, POX (OpenFlow 1.0 STP), iperf3, dan tshark siap digunakan!` serta file `results/raw/vm_env_info.txt` terisi penuh.
-- **Catatan Wireshark GUI**: Skrip otomatis menambahkan user VM ke grup `wireshark`. Jika saat membuka Wireshark nanti interface `lo` belum muncul, lakukan *logout–login* VM satu kali atau jalankan dengan `sudo wireshark &`.
+- **Target Sukses**: Muncul pesan hijau `[OK] Seluruh komponen Mininet, OVS, POX (OpenFlow 1.0 STP), iperf3, Wireshark (GUI), dan tshark siap digunakan!` serta file `results/raw/vm_env_info.txt` terisi penuh.
+- **Catatan Wireshark GUI**: Di Tahap 2 nanti Anda bisa langsung membuka Wireshark dengan `sudo wireshark &` tanpa perlu *logout–login* atau mengatur hak grup `wireshark` secara manual.
 - **Screenshot Tahap 1 (Opsional — untuk Slide)**: `diagrams/vm_env_check.png` (bagian output `[PASS]` & `[OK]`).
 
 ---
@@ -46,7 +47,7 @@ Siapkan **3 tab/jendela terminal** di dalam folder `TUBES-SDN-Kel2-23-GAB-02` (d
 
 **Metode Utama (Recommended — Manual Terminal):**
 ```bash
-pox log.level --INFO \
+sudo pox log.level --INFO \
   openflow.discovery --eat-early-packets \
   openflow.spanning_tree --no-flood --hold-down \
   forwarding.l2_learning
@@ -54,7 +55,7 @@ pox log.level --INFO \
 
 **Alternatif Cepat (Via Skrip):**
 ```bash
-bash controller/start_pox_stp.sh
+sudo bash controller/start_pox_stp.sh
 ```
 
 Biarkan Terminal 1 tetap menyala sepanjang pengujian.
@@ -78,7 +79,11 @@ sudo mn --custom topology/custom_topo.py --topo leafspine --switch ovsk,protocol
 > **Catatan**: Jika Anda sudah merekam langsung memakai **Wireshark GUI**, langkah skrip `capture_stage2_evidence.sh pcap` di bawah **tidak perlu dijalankan lagi** karena fungsinya sama-sama merekam interface `lo` port `6633`.
 
 #### Metode Utama (Recommended — Wireshark GUI Langsung)
-1. Buka **Wireshark GUI** (dari menu aplikasi Ubuntu atau ketik `wireshark &` di Terminal 3; gunakan `sudo wireshark &` bila interface belum terlihat).
+1. Buka **Wireshark GUI** dari **Terminal 3** dengan `sudo`:
+   ```bash
+   sudo wireshark &
+   ```
+   *(Jika muncul pop-up peringatan **"Running as user root..."**, langsung klik **OK** — ini normal untuk lingkungan lab VM).*
 2. Pilih interface **`Loopback: lo`**, lalu klik ikon sirip hiu biru (**Start capturing packets**).
 3. Segera kembali ke **Terminal 2 (`mininet>`)** dan jalankan uji konektivitas menyeluruh:
    ```text
@@ -96,12 +101,12 @@ sudo mn --custom topology/custom_topo.py --topo leafspine --switch ovsk,protocol
 #### Alternatif Cepat (Via Skrip `tshark` di Terminal 3)
 1. Di **Terminal 3**, mulai perekaman kanal kontrol POX (`tcp port 6633`, durasi 25 detik):
    ```bash
-   bash scripts/capture_stage2_evidence.sh pcap
+   sudo bash scripts/capture_stage2_evidence.sh pcap
    ```
 2. Begitu muncul `Capturing on 'lo'`, jalankan `pingall` di **Terminal 2 (`mininet>`)**.
 3. Setelah selesai, buka file hasil capture di Wireshark GUI untuk inspeksi & screenshot:
    ```bash
-   wireshark results/raw/openflow_capture.pcap &
+   sudo wireshark results/raw/openflow_capture.pcap &
    ```
 
 #### Daftar Screenshot Langkah 2.3
@@ -132,7 +137,7 @@ done | tee results/raw/flow_table.txt
 
 **Alternatif Cepat (Via Skrip):**
 ```bash
-bash scripts/capture_stage2_evidence.sh flows
+sudo bash scripts/capture_stage2_evidence.sh flows
 ```
 *(Otomatis menyimpan tabel port & flow `s1..s7` ke `results/raw/flow_table.txt` dan menampilkan ringkasan `s5` serta `s1` di layar).*
 
@@ -166,7 +171,7 @@ Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput*
 
    **Alternatif Cepat (Via Skrip):**
    ```bash
-   bash scripts/verify_stage3_failover.sh
+   sudo bash scripts/verify_stage3_failover.sh
    ```
 
 5. **Screenshot Disarankan #3 → `diagrams/stp_failover.png`**: Ambil screenshot **Terminal 2** (`link s5 s1 down` + hasil tes `iperf3` jalur cadangan) bersama output `show s5` / `dump-flows s2` di Terminal 3.
@@ -189,6 +194,11 @@ Setelah seluruh file bukti di VM selesai diambil:
    - `results/raw/stp_failover_verify.txt` *(opsional — jika disimpan pada Tahap 3)*
 3. Push kembali ke GitHub dari terminal VM:
    ```bash
+   # Pastikan seluruh file capture/log yang dibuat lewat sudo bisa dibaca & di-commit user biasa:
+   sudo chown -R "$USER:$USER" results/ diagrams/
+   sudo chmod -R a+rX results/ diagrams/
+
+   # Jalankan perintah git TANPA sudo (agar kredensial GitHub & ownership repo aman):
    git add results/raw/* diagrams/*.png
    git commit -m "data(vm): upload Tahap 1-3 logs, pcap, flow table & screenshots"
    git push origin HEAD
@@ -204,8 +214,10 @@ Setelah seluruh file bukti di VM selesai diambil:
 | `RTNETLINK answers: File exists` atau switch sisa sesi lama saat start Mininet | Sesi Mininet sebelumnya tertutup paksa | Jalankan `sudo mn -c` lalu jalankan ulang `sudo python3 topology/custom_topo.py` |
 | `pingall` masih ada *drop* pada percobaan pertama | POX STP belum selesai konvergen | Tunggu 15–20 detik setelah `net.start()`, lalu ulangi `mininet> pingall` |
 | `Address already in use` di Terminal 1 (`6633`) | Proses POX/controller lama masih hidup | Jalankan `sudo pkill -f pox.py` lalu jalankan ulang POX di Terminal 1 |
-| Interface `lo` tidak muncul / `Permission denied` di Wireshark GUI | Sesi login belum memuat grup `wireshark` | Lakukan *logout–login* VM atau jalankan sementara dengan `sudo wireshark &` |
-| `Permission denied` saat `tshark` / `ovs-ofctl` | Tidak memakai `sudo` | Tambahkan `sudo` di depan perintah (`sudo ovs-ofctl ...`) atau jalankan lewat skrip helper |
+| Pop-up *"Running as user root..."* saat membuka Wireshark | Wireshark dijalankan memakai `sudo` | Normal di lingkungan lab VM — cukup klik **OK** untuk melanjutkan |
+| `cannot open display` / GUI Wireshark tidak muncul saat `sudo wireshark &` | Sesi desktop Ubuntu Wayland memblokir akses GUI untuk `root` | Jalankan `sudo -E wireshark &` atau ketik `xhost +si:localuser:root` sekali lalu `sudo wireshark &` |
+| `Permission denied` saat `tshark` / `ovs-ofctl` / `pox` / skrip | Perintah belum memakai `sudo` | Tambahkan `sudo` di depan perintah (misal `sudo ovs-ofctl ...` atau `sudo bash scripts/...`) |
+| `Permission denied` atau `detected dubious ownership` saat `git add` / `git push` | File dibuat oleh `root` lewat `sudo` atau `git` dijalankan dengan `sudo` | Jalankan `sudo chown -R "$USER:$USER" results/ diagrams/`, lalu jalankan `git` **tanpa `sudo`** |
 
 ---
 

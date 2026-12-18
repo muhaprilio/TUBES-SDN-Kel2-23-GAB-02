@@ -2,6 +2,7 @@
 # ==============================================================================
 # Skrip Verifikasi Skenario 3 — Link Failure (link s5 s1 down) & STP Failover
 # Kelompok 2 (23-GAB-02) — Jalankan di Terminal 3 sesaat setelah 'link s5 s1 down'
+# Pemakaian: sudo bash scripts/verify_stage3_failover.sh
 # ==============================================================================
 
 set -euo pipefail
@@ -40,6 +41,11 @@ fi
         echo ""
     done
 } > "${FAILOVER_LOG}"
+sudo chmod 644 "${FAILOVER_LOG}"
+TARGET_USER="${SUDO_USER:-${USER}}"
+if [ -n "${TARGET_USER}" ] && [ "${TARGET_USER}" != "root" ]; then
+    sudo chown "${TARGET_USER}:${TARGET_USER}" "${RAW_DIR}" "${FAILOVER_LOG}"
+fi
 
 echo -e "${BLUE}======================================================================${NC}"
 echo -e "${BLUE} [Tahap 3 - Verifikasi Skenario 3] Status Port & Failover Jalur Spine ${NC}"

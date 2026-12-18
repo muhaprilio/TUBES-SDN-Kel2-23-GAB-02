@@ -50,7 +50,10 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
     git \
     ca-certificates
 
-sudo usermod -aG wireshark "${USER}" 2>/dev/null || true
+TARGET_USER="${SUDO_USER:-${USER}}"
+if [ -n "${TARGET_USER}" ] && [ "${TARGET_USER}" != "root" ]; then
+    sudo usermod -aG wireshark "${TARGET_USER}" 2>/dev/null || true
+fi
 
 echo -e "${YELLOW}      Mengaktifkan service openvswitch-switch...${NC}"
 sudo systemctl enable --now openvswitch-switch
@@ -182,15 +185,19 @@ cat <<EOF > "${ENV_OUT_FILE}"
 | Alat ukur | \`ping\` (${PING_VER}), \`${IPERF_VER}\`, \`${WIRESHARK_VER}\` (GUI) & \`${TSHARK_VER}\` (CLI) |
 EOF
 
+chmod 644 "${ENV_OUT_FILE}"
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    chown -R "${SUDO_USER}:${SUDO_USER}" "$(dirname "${ENV_OUT_FILE}")"
+fi
+
 echo -e "${GREEN}======================================================================${NC}"
 echo -e "${GREEN} [OK] Seluruh komponen Mininet, OVS, POX (OpenFlow 1.0 STP), iperf3,  ${NC}"
 echo -e "${GREEN}      Wireshark (GUI), dan tshark siap digunakan!                     ${NC}"
 echo -e "${GREEN}======================================================================${NC}"
-echo -e "Catatan Wireshark GUI: agar capture non-root aktif di Wireshark GUI,"
-echo -e "  lakukan log out & log in ulang di VM (atau buka file hasil capture"
-echo -e "  memakai: ${YELLOW}wireshark results/raw/openflow_capture.pcap &${NC})."
+echo -e "Catatan Wireshark GUI: langsung jalankan dengan:"
+echo -e "  ${YELLOW}sudo wireshark &${NC} (atau buka file hasil capture: ${YELLOW}sudo wireshark results/raw/openflow_capture.pcap &${NC})."
 echo -e "Contoh menjalankan POX STP untuk Tahap 2:"
-echo -e "  ${YELLOW}pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning${NC}"
+echo -e "  ${YELLOW}sudo pox log.level --INFO openflow.discovery --eat-early-packets openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning${NC}"
 echo -e "File data Tabel II tersimpan di: ${BLUE}${ENV_OUT_FILE}${NC}"
 echo -e "Salin isi file tersebut ke chat atau jalankan git add/commit/push dari VM"
 echo -e "agar Tabel II terkunci dan kita lanjut ke Tahap 2 (custom_topo.py)."

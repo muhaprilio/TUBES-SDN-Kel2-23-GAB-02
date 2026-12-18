@@ -31,7 +31,7 @@ sudo ./pox.py forwarding.l2_learning
 ```
 Sedangkan di proyek (`controller/start_pox_stp.sh`), dijalankan dengan **modul bawaan POX murni** (tanpa kode Python *custom* tambahan):
 ```bash
-pox log.level --INFO \
+sudo pox log.level --INFO \
     openflow.discovery --eat-early-packets \
     openflow.spanning_tree --no-flood --hold-down \
     forwarding.l2_learning
