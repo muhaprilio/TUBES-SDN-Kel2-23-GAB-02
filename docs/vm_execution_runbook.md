@@ -176,11 +176,68 @@ Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput*
 
 5. **Screenshot Disarankan #3 → `diagrams/stp_failover.png`**: Ambil screenshot **Terminal 2** (`link s5 s1 down` + hasil tes `iperf3` jalur cadangan) bersama output `show s5` / `dump-flows s2` di Terminal 3.
 
-*(Jika pengujian selesai, ketik `exit` di Terminal 2 dan tekan `Ctrl+C` di Terminal 1).*
+*(Jika verifikasi failover selesai, ketik `exit` di Terminal 2 sebelum menjalankan skrip uji QoS otomatis di bawah agar tidak bentrok dengan Mininet yang masih berjalan).*
 
 ---
 
-## Langkah Akhir — Push Hasil Bukti dari VM ke GitHub (Untuk Masuk Tahap 4)
+## Tahap 3B — Pengambilan Data Mentah QoS (3 Skenario × Min. 3× Run)
+
+Pastikan **Terminal 1 tetap menjalankan POX (`sudo bash controller/start_pox_stp.sh`)**, sedangkan Terminal 2 sebelumnya sudah di-`exit` (bila perlu bersihkan sisa switch: `sudo mn -c`).
+
+### 1. Metode Otomatis Lengkap (3 Skenario × 3 Run)
+Jalankan dari folder utama repo di VM Ubuntu:
+```bash
+sudo python3 scripts/run_qos_tests.py --runs 3 --duration 15 --udp-bw 50M --bg-bw 70M
+```
+- **Apa yang dijalankan otomatis**:
+  1. Menunggu 20 detik konvergensi STP + memverifikasi `pingall` 0% drop (menyimpan `results/raw/pingall_verify.txt`).
+  2. **Skenario 1 (`baseline`)**: `h1 → h5` (arsip `ping -c 20 -i 0.2` + `iperf3` TCP & UDP `50M`, 15 detik, 3× run).
+  3. **Skenario 2 (`bg_traffic`)**: `h1 → h5` bersamaan background traffic UDP `70M` paralel (`h2 → h6` dan `h3 → h4`), 3× run.
+  4. **Skenario 3 (`link_failure`)**: `link s5 s1 down`, menunggu 30 detik pemulihan STP, lalu menguji `h1 → h5` (arsip `ping` + `iperf3` TCP & UDP `50M`, 3× run).
+- **Output Data Mentah (`28` file di `results/raw/`)**:
+  - `pingall_verify.txt` *(bukti konektivitas 0% drop)*
+  - `baseline_ping_run1..3.txt`, `bg_traffic_ping_run1..3.txt`, `link_failure_ping_run1..3.txt` *(9 file arsip `ping` pendukung Slide 5)*
+  - `baseline_iperf_{tcp,udp}_run1..3.txt`, `bg_traffic_iperf_{tcp,udp}_run1..3.txt`, `link_failure_iperf_{tcp,udp}_run1..3.txt` *(18 file `iperf3` utama)*
+
+### 2. Perintah Manual Singkat di `mininet>` *(Jika Ingin Screenshot Proses `iperf3`)*
+Saat menjalankan `sudo python3 topology/custom_topo.py` dan setelah `pingall` 0% drop:
+```text
+mininet> h5 iperf3 -s -D
+mininet> h6 iperf3 -s -D
+mininet> h4 iperf3 -s -D
+
+# Skenario 1 (Baseline)
+mininet> h1 iperf3 -c 10.0.0.5 -t 15
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15
+
+# Skenario 2 (Background Traffic paralel)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 70M -t 18 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 70M -t 18 &
+mininet> h1 iperf3 -c 10.0.0.5 -t 15
+
+# Skenario 3 (Link Failure — tunggu 30s pasca down sebelum tes)
+mininet> link s5 s1 down
+mininet> h1 iperf3 -c 10.0.0.5 -t 15
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15
+```
+
+---
+
+## Tahap 4 — Olah Data Rata-Rata (`Tabel III`) & Grafik 300 DPI
+
+Setelah seluruh 18 file log mentah di `results/raw/` terkumpul:
+```bash
+python3 scripts/parse_qos.py
+python3 scripts/plot_qos.py
+```
+- **Output yang dihasilkan** *(tetap 3 metrik utama tanpa kolom Delay)*:
+  - `results/processed/rekap_qos.csv`
+  - `report/tabel-3-qos.md` (rata-rata Throughput TCP, Packet Loss UDP, Jitter UDP + klasifikasi **ETSI TIPHON** + catatan status arsip `ping`)
+  - `results/processed/grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png` (300 DPI)
+
+---
+
+## Langkah Akhir — Push Hasil Bukti dari VM ke GitHub (Untuk Tahap Penulisan Paper)
 
 Setelah seluruh file bukti di VM selesai diambil:
 1. Pastikan file screenshot yang Anda simpan di folder `diagrams/` sudah bernama:
@@ -192,15 +249,18 @@ Setelah seluruh file bukti di VM selesai diambil:
    - `results/raw/flow_table.txt` *(disarankan — untuk Lampiran & analisis Bab IV.A)*
    - `results/raw/openflow_capture.pcap` *(hasil Wireshark GUI / `tshark`)*
    - `results/raw/stp_failover_verify.txt` *(opsional — jika disimpan pada Tahap 3)*
+   - `results/raw/pingall_verify.txt` & `*_ping_run1..3.txt` *(10 file arsip `ping` dari Tahap 3B)*
+   - `results/raw/baseline_iperf_{tcp,udp}_run1..3.txt`, `bg_traffic_iperf_{tcp,udp}_run1..3.txt`, `link_failure_iperf_{tcp,udp}_run1..3.txt` *(18 log `iperf3` utama dari Tahap 3B)*
+   - `results/processed/rekap_qos.csv` & `grafik_*.png`, serta `report/tabel-3-qos.md` *(dari Tahap 4)*
 3. Push kembali ke GitHub dari terminal VM:
    ```bash
    # Pastikan seluruh file capture/log yang dibuat lewat sudo bisa dibaca & di-commit user biasa:
-   sudo chown -R "$USER:$USER" results/ diagrams/
-   sudo chmod -R a+rX results/ diagrams/
+   sudo chown -R "$USER:$USER" results/ diagrams/ report/
+   sudo chmod -R a+rX results/ diagrams/ report/
 
    # Jalankan perintah git TANPA sudo (agar kredensial GitHub & ownership repo aman):
-   git add results/raw/* diagrams/*.png
-   git commit -m "data(vm): upload Tahap 1-3 logs, pcap, flow table & screenshots"
+   git add results/raw/* results/processed/* diagrams/*.png report/tabel-3-qos.md
+   git commit -m "data(vm): upload Tahap 1-4 logs, pcap, flow table, charts & screenshots"
    git push origin HEAD
    ```
 4. Kabari di chat begitu selesai push — saya akan langsung melakukan `git pull` ke Windows, mengunci **Tabel II**, dan menyusun **Tahap 4** (naskah final **Bab III.A, III.B, dan IV.A**).
