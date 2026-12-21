@@ -1,0 +1,26 @@
+# Source screenshot: diagrams/qos/s2_bg_traffic_udp_run3.png (2026-12-21 09:25:27)
+# Command: mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 (bg h2/h3 -u -b 25M -t 20; reconstructed verbatim from CLI screenshot without | tee)
+Connecting to host 10.0.0.5, port 5201
+[  5] local 10.0.0.1 port 33693 connected to 10.0.0.5 port 5201
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-1.00   sec  5.96 MBytes  49.9 Mbits/sec  4315
+[  5]   1.00-2.00   sec  5.96 MBytes  50.0 Mbits/sec  4317
+[  5]   2.00-3.02   sec  5.74 MBytes  47.5 Mbits/sec  4159
+[  5]   3.02-4.00   sec  6.17 MBytes  52.6 Mbits/sec  4471
+[  5]   4.00-5.00   sec  5.97 MBytes  50.1 Mbits/sec  4320
+[  5]   5.00-6.00   sec  5.96 MBytes  49.9 Mbits/sec  4314
+[  5]   6.00-7.02   sec  5.92 MBytes  48.7 Mbits/sec  4285
+[  5]   7.02-8.04   sec  5.57 MBytes  46.0 Mbits/sec  4036
+[  5]   8.04-9.00   sec  6.39 MBytes  55.6 Mbits/sec  4630
+[  5]   9.00-10.00  sec  5.96 MBytes  49.9 Mbits/sec  4313
+[  5]  10.00-11.00  sec  5.96 MBytes  50.0 Mbits/sec  4316
+[  5]  11.00-12.00  sec  5.96 MBytes  50.0 Mbits/sec  4319
+[  5]  12.00-13.00  sec  5.94 MBytes  49.9 Mbits/sec  4301
+[  5]  13.00-14.00  sec  5.97 MBytes  50.0 Mbits/sec  4324
+[  5]  14.00-15.00  sec  5.96 MBytes  50.0 Mbits/sec  4313
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-15.00  sec  89.4 MBytes  50.0 Mbits/sec  0.000 ms  0/64733 (0%)  sender
+[  5]   0.00-15.81  sec  45.0 MBytes  23.9 Mbits/sec  0.512 ms  32118/64729 (50%)  receiver
+
+iperf Done.

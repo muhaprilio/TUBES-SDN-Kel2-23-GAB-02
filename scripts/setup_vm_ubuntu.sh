@@ -41,6 +41,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
     mininet \
     openvswitch-switch \
     iperf3 \
+    python3-matplotlib \
     wireshark \
     tshark \
     iputils-ping \
@@ -112,6 +113,7 @@ PY_POX_VER="$(/opt/pox-venv/bin/python --version 2>&1 | tr -d '\r')"
 POX_BRANCH="$(git -C /opt/pox rev-parse --abbrev-ref HEAD 2>&1 | tr -d '\r')"
 POX_COMMIT="$(git -C /opt/pox rev-parse --short HEAD 2>&1 | tr -d '\r')"
 IPERF_VER="$(iperf3 --version 2>&1 | head -n 1 | tr -d '\r')"
+MPL_VER="$(python3 -c 'import matplotlib; print(matplotlib.__version__)' 2>&1 | head -n 1 | tr -d '\r')"
 WIRESHARK_VER="$(wireshark --version 2>&1 | head -n 1 | tr -d '\r')"
 TSHARK_VER="$(tshark --version 2>&1 | head -n 1 | tr -d '\r')"
 PING_VER="$(ping -V 2>&1 | head -n 1 | tr -d '\r')"
@@ -129,6 +131,7 @@ echo "      [PASS] Mininet        : ${MN_VER}"
 echo "      [PASS] Open vSwitch   : ${OVS_VER}"
 echo "      [PASS] POX Controller : branch ${POX_BRANCH} (${POX_COMMIT}), ${PY_POX_VER}"
 echo "      [PASS] iperf3         : ${IPERF_VER}"
+echo "      [PASS] matplotlib     : python3-matplotlib ${MPL_VER}"
 echo "      [PASS] Wireshark      : ${WIRESHARK_VER}"
 echo "      [PASS] tshark         : ${TSHARK_VER}"
 

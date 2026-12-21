@@ -1,8 +1,8 @@
-# Preparation — Persiapan Tugas Besar SDN
+# Preparation&brainstorm — Persiapan Tugas Besar SDN
 
 - **Conversation ID**: `86d14273-fc12-4492-ac5a-e31234e3ca70`
 - **Created**: `2026-11-30T11:06:10Z`
-- **Last Updated**: `2026-12-14T00:53:31Z`
+- **Last Updated**: `2026-12-19T04:30:05Z`
 
 ---
 
@@ -1132,5 +1132,539 @@ Jika Anda ingin mencari dan mensintesis literatur ilmiah open-access tambahan un
 ### Mau Langsung Diinstal?
 *(Catatan: di PowerShell Windows Anda, gunakan `npx.cmd` karena `npx.ps1` dibatasi Execution Policy).*
 Kalau Anda mau, sebutkan saja nomor skill dari daftar **1–7** di atas (misalnya **"instal 1, 2, 3, 5, 6"** atau **"instal paket lengkap 1–7"**), nanti langsung saya instal secara global untuk Anda.
+
+---
+
+## User (2026-12-14T06:06:36Z)
+
+ilustrasikan workflow alur kerja antar anggota agar saya bisa visualisasikan, beserta output yang diharapkan
+
+---
+
+## Assistant (2026-12-14T06:07:51Z)
+
+Berikut adalah **ilustrasi interaktif alur kerja (workflow) antar 6 anggota** — klik kotak **`A1–A6`** atau **`Output Final`** untuk menyorot arah **Input (biru)**, **Serah-Terima via Grup WA (hijau)**, dan **daftar output yang diharapkan**:
+
+<agent-embed src="file:///C:/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/team_workflow_visual.html"></agent-embed>
+
+---
+
+### Diagram Alur Statis (*High-Contrast Workflow*)
+
+```mermaid
+flowchart TB
+    classDef techNode   fill:#ebf5fb,stroke:#2980b9,stroke-width:2px,color:#000000;
+    classDef docNode    fill:#f5eef8,stroke:#8e44ad,stroke-width:2px,color:#000000;
+    classDef waHub      fill:#fef5e7,stroke:#d68910,stroke-width:2px,color:#000000;
+    classDef finalNode  fill:#d4efdf,stroke:#229954,stroke-width:2px,color:#000000;
+
+    subgraph JALUR_TEKNIS ["Jalur Teknis & Simulasi VM (Berurutan)"]
+        A1["Anggota 1\nTopologi Mininet 8S/15L/6H\nTabel I, pingall & dump-flows"]:::techNode
+        A2["Anggota 2\nVM Utama, Ryu STP,\nOVS HTB QoS & Tabel II"]:::techNode
+        A3["Anggota 3\nEksekusi 4 Skenario x 3 Run\nping & iperf3 TCP/UDP"]:::techNode
+        A4["Anggota 4\nOlah Rata-rata Tabel III,\n4 Grafik & Analisis TIPHON"]:::techNode
+
+        A1 <-->|"Integrasi Mininet + Ryu"| A2
+        A1 -->|"Skrip Topologi .py"| A3
+        A2 -->|"Setting Ryu & HTB"| A3
+        A3 -->|"ZIP Log Mentah .txt"| A4
+    end
+
+    subgraph JALUR_PARALEL ["Jalur Penulisan & Integrasi (Mulai Paralel Hari 1)"]
+        A5["Anggota 5\nDiagram Gbr 1-2, Bab II\n& min. 10 Referensi IEEE"]:::docNode
+        WA(("Grup WhatsApp\nPengumpulan File\nGambar via Document")):::waHub
+        A6["Anggota 6\nBab I, Gabung Word -> PDF,\nAbstrak, Bab V, Slide & ZIP"]:::docNode
+        FINAL["OUTPUT FINAL H-1\nPaper PDF 6-8 Hal\nSlide 15+5 Menit\nTUBES_SDN_Kel2_23-GAB-02.zip"]:::finalNode
+    end
+
+    A5 -.->|"Samakan label s1-s8 & h1-h6"| A1
+    A1 -->|"Bab III.A, IV.A & Screenshot"| WA
+    A2 -->|"Tabel II, Bab III.B & Config"| WA
+    A3 -->|"Bab III.C & Log Mentah"| WA
+    A4
+<truncated 20 bytes>
+rafik & Bab IV.B-C"| WA
+    A5 -->|"Gbr 1-2, Bab II & Ref IEEE"| WA
+    WA -->|"Semua file masuk ke A6"| A6
+    A6 -->|"Audit 6-8 Hal + Gladi Bersih"| FINAL
+```
+
+---
+
+### Ringkasan Output yang Diharapkan per Anggota
+
+| Peran | Terima Input Dari | Output yang Diharapkan (Dikirim ke Grup WA) | Diserahkan Ke |
+| :--- | :--- | :--- | :--- |
+| **Anggota 1** | Label node (`A5`), Ryu (`A2`) | `A1_Topologi_LeafSpine.py`, screenshot `pingall` & `dump-flows` (`.png`), `A1_FlowTable.txt`, Word **Tabel I + Bab III.A & IV.A** | **A2, A3** (kode), **A6** (naskah & bukti) |
+| **Anggota 2** | Skrip Mininet (`A1`) | `A2_Controller_Ryu_dan_HTB.zip` (config `simple_switch_stp_13`, aturan OVS HTB & failover S3), Word **Tabel II + Bab III.B** | **A1, A3** (setting), **A6** (naskah & ZIP) |
+| **Anggota 3** | Skrip (`A1`), Ryu & HTB (`A2`) | `A3_Log_Mentah_QoS_4Skenario.zip` (12 set log `.txt` min. 3× run), skrip uji QoS, Word **Bab III.C** | **A4** (olah data), **A6** (arsip & naskah) |
+| **Anggota 4** | Log mentah `.txt` (`A3`) | `A4_Rekap_Data_QoS.xlsx`/`.csv`, **4 grafik `.png`** (Delay, Throughput, Loss, Jitter — via Document), Word **Tabel III + Bab IV.B & IV.C (TIPHON)** | **A6** |
+| **Anggota 5** | Paper referensi *(mulai Hari 1)* | `A5_Gbr1_Topologi_Asli.png`, `A5_Gbr2_Topologi_Rancangan.png` (via Document), Word **Bab II (A–D) + ≥ 10 Referensi IEEE** | **A1** (label), **A6** (gambar & naskah) |
+| **Anggota 6** | Semua kiriman `A1–A5` di WA | **Paper Final PDF (6–8 halaman)**, **Slide Presentasi 15 Menit (`.pptx`)**, & arsip **`TUBES_SDN_Kel2_23-GAB-02.zip`** (maks. H-1) | Review seluruh tim → Kumpul ke dosen |
+
+Untuk versi cetak PDF yang bisa langsung dibagikan ke grup WhatsApp, Anda juga bisa membuka [blueprint_tim_printable.html](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/blueprint_tim_printable.html) (atau membuka visualisasi interaktif di atas secara terpisah di [team_workflow_visual.html](file:///C:/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/team_workflow_visual.html)).
+
+---
+
+## User (2026-12-14T06:29:05Z)
+
+Kalau misalnya saya yang pegang mininet dan controllernya (mininet sudah disediakan setup dari dosen yang sudah lengkap pox dan mininet vm ubuntunya), pembagian jobdesknya bagaimana? Tolong buat lebih simple agar dapat dimengerti
+
+---
+
+## Assistant (2026-12-14T06:29:06Z)
+
+Kalau **Anda pegang Mininet + Controller sekaligus** (apalagi VM Ubuntu dari dosen sudah siap pakai), pembagian tim jadi **jauh lebih simpel** karena seluruh urusan teknis jaringan ada di **1 pintu (Anda)**, sedangkan **5 anggota lainnya** berbagi tugas pengujian, data, gambar, dan penulisan secara rata.
+
+---
+
+### Pembagian Tugas Simpel untuk 6 Orang
+
+| Anggota | Tugas Utama (Bahasa Simpel) | Yang Dikerjakan | Kirim ke Grup WA |
+| :--- | :--- | :--- | :--- |
+| **1. Anda** | **Bangun Jaringan & Nyalakan Controller** | 1. Pastikan VM dosen jalan.<br>2. Buat skrip topologi Leaf-Spine (8 switch, 15 kabel virtual, 6 host).<br>3. Jalankan controller sampai semua host bisa `pingall` tanpa error & simpan bukti *flow table* (`dump-flows`).<br>4. Siapkan aturan antrean **HTB QoS** (S2B) & skenario **putus link** (S3).<br>5. Tulis **Tabel I–II**, **Bab III.A–B**, & **Bab IV.A**. | Skrip topologi, config controller/HTB, screenshot `pingall` & `dump-flows`, Word **Tabel I–II, Bab III.A–B, IV.A** |
+| **2. Teman A** | **Jalankan Tes QoS (`ping` & `iperf3`)** | 1. Pakai VM/skrip dari Anda untuk tes 4 skenario (Normal, Padat Tanpa QoS, Padat + HTB QoS, Link Putus).<br>2. Tiap skenario diulang **3 kali** biar datanya valid.<br>3. Tulis **Bab III.C** (cara pengujian). | File ZIP semua log `.txt` hasil tes + Word **Bab III.C** |
+| **3. Teman B** | **Hitung Rata-rata, Grafik & Analisis** | 1. Cek log dari Teman A jangan sampai ada yang kosong.<br>2. Hitung rata-rata 3 kali tes → jadi **Tabel III**.<br>3. Bikin **4 gambar grafik** (Delay, Throughput, Loss, Jitter).<br>4. Tulis **Bab IV.B & IV.C** (jelaskan bagus/tidaknya angka pakai standar ITU-T / TIPHON). | File rekap Excel/CSV, **4 gambar grafik `.png`**, Word **Tabel III & Bab IV.B–C** |
+| **4. Teman C** | **Gambar Diagram & Tulis Bab I** *(Jalan dari Minggu 1)* | 1. Ambil gambar topologi dari paper referensi (**Gbr. 1**).<br>2. Gambar ulang topologi kelompok (**Gbr. 2**: 5 Spine × 3 Leaf + 6 Host) yang rapi.<br>3. Tulis **Bab I (Pendahuluan)**. | **2 gambar `.png`** 
+<truncated 456 bytes>
+e Word dosen & kerangka slide.<br>2. Gabungkan semua kiriman Bab I–IV, gambar, & tabel jadi **PDF 6–8 halaman** (+ tulis Abstrak, Bab V Kesimpulan, Lampiran A–C).<br>3. Bikin **Slide presentasi 15 menit** & kemas file **`TUBES_SDN_Kel2_23-GAB-02.zip`** (kumpul maks. H-1). | **Paper PDF (6–8 hal)**, **Slide PPTX**, & **File ZIP final** |
+
+---
+
+### Alur Kerja Singkatnya
+1. **Minggu Ini**: **Anda** beresin topologi + controller + `pingall` (`Teman C & D` paralel bikin gambar + Bab I–II; `Teman E` siapin template Word & slide).
+2. **Minggu Depan**: **Teman A** tes 4 skenario × 3 kali → kasih ke **Teman B** bikin Tabel III, 4 grafik & analisis → semua kirim ke **Teman E** untuk disatukan jadi Paper 6–8 halaman.
+3. **Minggu Presentasi**: Semua latihan presentasi 15 menit (+ tanya jawab 5 menit), lalu **Teman E** kumpulkan ZIP paling lambat **H-1**.
+
+---
+
+### Catatan Penting Soal POX Bawaan VM Dosen
+Karena VM dosen sudah lengkap dengan **POX**, Anda punya 2 pilihan yang sama-sama sah di ketentuan dosen (PPT tidak mewajibkan harus Ryu):
+1. **Pakai POX bawaan VM (Paling Praktis)**: Tidak perlu instal controller lain, **tapi wajib aktifkan fitur Spanning Tree di POX** saat menjalankan topologi Leaf-Spine. Kalau pakai POX biasa tanpa spanning tree, kabel yang saling terhubung (*mesh* 5×3) akan muter terus (*broadcast storm*) dan `pingall` gagal.
+2. **Tetap tambah Ryu (Jika ingin nilai pembeda lebih kuat)**: Cukup instal Ryu di dalam VM Ubuntu dosen yang sudah ada (tidak perlu setup VM dari nol), karena paper asli *Sultan et al.* juga memakai POX — memakai Ryu OpenFlow 1.3 menjadi nilai tambah pembeda tim.
+
+*(Saran saya: kalau mepet waktu, langsung pakai **POX bawaan VM + spanning tree**, sementara pembeda dari paper referensi kita fokuskan penuh di **4 metrik QoS + perbandingan HTB QoS + uji putus link + standar TIPHON**).*
+
+Kalau pembagian simpel di atas dan pilihan controllernya (**POX** atau **Ryu**) sudah cocok, beri tahu saya supaya blueprint, tracker interaktif, dan CSV-nya langsung saya sesuaikan!
+
+---
+
+## User (2026-12-14T14:04:45Z)
+
+kalau misalnya:
+1 megang mininet
+1 megang controller
+1 megang qos
+1 diagram/topologi
+1 paper
+1 slide
+Begini bagaimana?
+
+---
+
+## Assistant (2026-12-14T14:04:46Z)
+
+Secara konsep, pembagian **`1 Mininet | 1 Controller | 1 QoS | 1 Diagram | 1 Paper | 1 Slide`** itu **paling gampang dipahami dan diingat oleh satu tim** — semua orang langsung tahu bagian utamanya apa.
+
+**Tapi secara beban kerja nyata, pembagian polos seperti itu kurang seimbang:**
+- **Terlalu berat**: **Orang Paper** (menulis sendirian 6–8 halaman IEEE dari Bab I sampai Lampiran!) dan **Orang QoS** (harus tes 4 skenario × 3 kali ulang, rekap data, bikin 4 grafik, plus analisis standar ITU-T/TIPHON).
+- **Terlalu ringan / cepat nganggur**: **Orang Diagram** (di Minggu 1 sudah selesai), **Orang Controller** (apalagi VM + POX sudah dari dosen), dan **Orang Slide** (baru kerja penuh di minggu akhir).
+
+---
+
+### Solusi Paling Enak: Tetap Pakai 6 Peran Itu, Cukup Tambah 1 Tugas Pendamping
+
+Agar strukturnya **tetap sesimpel versi Anda**, cukup tambahkan porsi bantuan kecil di peran yang ringan supaya **Orang Paper & QoS tidak keteteran**:
+
+| Anggota | Peran Utama (Versi Anda) | Tugas Utama | Tugas Pendamping (Biar Beban Rata) |
+| :--- | :--- | :--- | :--- |
+| **1** | **Mininet** | Bikin topologi Leaf-Spine (8 switch, 15 link, 6 host), uji `pingall` & `dump-flows`. | Setor catatan singkat **Bab III.A & IV.A** (cara bikin topologi + tempel screenshot `pingall` & `dump-flows`). |
+| **2** | **Controller** | Nyalakan controller (POX/Ryu spanning tree), atur HTB QoS (S2B) & putus link (S3). | Setor **Tabel II** (spek VM) + **Bab III.B**, lalu **dampingi Orang QoS** saat menjalankan tes HTB & Link Putus. |
+| **3** | **QoS** | Jalankan tes `ping` & `iperf3` (4 skenario × 3 kali ulang) + catat rata-rata **Tabel III**. | Cukup setor log + **Tabel III & Bab III.C** *(olah grafik & analisis dibantu Orang Slide)*. |
+| **4** | **Diagram / Topologi** | Ambil gambar paper asli (**Gbr. 1**), gambar ulang topologi (**Gbr. 2**), & susun **Tabel I**. | Karena selesai cepat di Minggu 1, sekalian bantu tulis **Bab I (Pendahuluan)** & kumpulkan **≥ 10 Referensi IEEE**. |
+| **5** | **Paper** | Tulis **Bab II (Teori)**, **Abstrak**, **Bab V (Kesimpulan)**, & **Lampiran A–C**. | Jadi **Editor Utama**: gabungkan kiriman Bab I, III, IV, gambar & grafik dari teman lain menjadi PDF **6–8 halaman**. |
+| **6** | **Slide** | Buat **Slide Presentasi 15 menit** yang rapi dan ringkas. | Di Minggu 1–2 bantu Orang QoS bikin **4 grafik + analisis TIPHON (Bab IV.B–C)**, lalu di akhir **kemas file ZIP H-1**. |
+
+---
+
+### Kenapa Versi Ini Jauh Lebih Aman?
+1. **Label perannya tetap simpel** — di grup WA tetap gampang disebut *"Si Mininet", "Si Controller", "Si QoS", "Si Diagram", "Si Paper", "Si Slide"*.
+2. **Tidak ada yang nganggur di awal atau begadang sendirian di akhir** — *Diagram* langsung bantu Bab I/Referensi di Minggu 1, *Controller* bantu tes di VM, *Slide* bantu grafik/TIPHON di Minggu 2, dan *Paper* tinggal merangkai + menulis teori/kesimpulan.
+3. **Semua anggota tetap paham isi teknis**, jadi aman saat **sesi tanya jawab 5 menit** di kelas (yang wajib bisa dijawab semua anggota).
+
+Kalau pembagian versi ini sudah pas menurut Anda, beri tahu saya — nanti langsung saya rapikan ke dokumen blueprint, tracker interaktif, dan file CSV-nya biar tinggal dibagikan ke grup!
+
+---
+
+## User (2026-12-18T12:57:04Z)
+
+untuk output yang diminta pada tugas besar ini (terutama pada berkas skrip dan data mentah). Apakah sudah ready? kalau tidak, bagaimana step by step nya?
+
+---
+
+## Assistant (2026-12-18T12:57:33Z)
+
+**Kesimpulan singkat: Belum 100% ready.**
+Untuk **skrip topologi, controller, dan verifikasi dasar sudah ready**, tetapi **skrip pengujian QoS + parser/grafik dan hampir seluruh data mentah `results/raw/` belum ada**.
+
+---
+
+### 1. Audit Kondisi Workspace Saat Ini (Fakta per Folder)
+
+| Folder / Berkas Wajib | Status | Isi Saat Ini di Workspace | Yang Masih Kurang |
+| :--- | :---: | :--- | :--- |
+| **Skrip Topologi** (`topology/`) | **READY** | [custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py) (Leaf-Spine 4×3: 7 switch `s1..s7`, 12 link, 6 host `h1..h6`, OpenFlow 1.0) | — |
+| **Skrip Controller** (`controller/`) | **READY** | [start_pox_stp.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/start_pox_stp.sh) (POX OpenFlow 1.0 + `discovery`, `spanning_tree`, `l2_learning`) | — |
+| **Skrip Uji & Olah Data** (`scripts/`) | **SEBAGIAN** | [setup_vm_ubuntu.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/setup_vm_ubuntu.sh), [capture_stage2_evidence.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/capture_stage2_evidence.sh), [verify_stage3_failover.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/verify_stage3_failover.sh) | Belum ada **skrip uji QoS (`run_qos_tests`)**, **parser (`parse_qos.py`)**, dan **plotter (`plot_qos.py`)** |
+| **Data Mentah** (`results/raw/`) | **BELUM READY** | Baru 1 file capture Wireshark (`.pcapng`, 597 KB) | Belum ada `vm_env_info.txt`, `flow_table.txt`, `stp_failover_verify.txt`, dan **seluruh log mentah `iperf3` TCP/UDP (3 skenario × min. 3× run)** |
+| **Data Olahan & Grafik** (`results/processed/`) | **KOSONG** | *(belum ada file)* | `rekap_qos.csv` dan grafik QoS 300 DPI (`.png`) |
+| **Diagram & Screenshot** (`diagrams/`) | **SEBAGIAN** | [gbr2_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.png) & `.drawio` sudah ada | Belum ada `gbr1_asli.png`, `pingall.png`, dan `dump_flows.png` |
+| **Laporan** (`report/`) | **SEBAGIAN** | [tabel-1-pemetaan.md](file:///c:/Users/Pongo/Docu
+<truncated 2533 bytes>
+sh scripts/verify_stage3_failover.sh
+     ```
+     (menghasilkan **`results/raw/stp_failover_verify.txt`**), lalu jalankan uji `h1 → h5` pasca-failover 3× (`run1..run3`).
+   - *(Tip aman untuk rubrik Slide 5 PPT)*: simpan juga log `ping` (`h1 ping -c 20 10.0.0.5`) per skenario di `results/raw/` sebagai arsip pelengkap data mentah.
+2. Salin seluruh file `results/raw/*.txt` dari VM Ubuntu ke folder `results/raw/` di workspace Windows.
+
+#### **Step 3 — Olah Log Mentah → Tabel III & Grafik 300 DPI**
+1. Buat dan jalankan `scripts/parse_qos.py` untuk membaca seluruh log di `results/raw/` (tanpa input manual), lalu menghasilkan **`results/processed/rekap_qos.csv`** dan **`report/tabel-3-qos.md`**.
+2. Buat dan jalankan `scripts/plot_qos.py` untuk menghasilkan grafik **300 DPI** di `results/processed/` (`Throughput`, `Jitter`, `Packet Loss`) sekaligus memetakan kategorinya ke standar **ETSI TS 101 329-5 (TIPHON)**.
+
+#### **Step 4 — Susun Paper (6–8 Halaman) & Slide Presentasi (15 Menit)**
+1. Simpan gambar topologi asli *Sultan et al. (2020)* sebagai `diagrams/gbr1_asli.png`.
+2. Susun naskah Bagian I–V, Abstrak (150–250 kata), ≥ 10 Referensi IEEE, dan Lampiran A–C ke template DOCX resmi → ekspor PDF dan cek pas **6–8 halaman**.
+3. Buat slide presentasi 15 menit (6 pembicara) di `slides/`.
+
+#### **Step 5 — Audit Akhir & Kemas `submission/TUBES_SDN_Kel2_23-GAB-02.zip`**
+- Setelah seluruh file di atas lengkap, kemas `report/` (DOCX/PDF final), `slides/`, `topology/`, `controller/`, `scripts/`, `results/raw/`, `results/processed/`, dan `diagrams/` ke **`submission/TUBES_SDN_Kel2_23-GAB-02.zip`** (mengecualikan `.agent/`, `.git/`, `__pycache__/`, dan file sementara) paling lambat **H-1 jadwal presentasi**.
+
+---
+
+Kalau Anda mau langsung eksekusi **Step 2**, beri tahu saya — saya bisa langsung buatkan skrip **`scripts/run_qos_tests.py`** (siap dijalankan langsung di VM Ubuntu pada topologi `custom_topo.py` 7 switch + POX Anda) beserta **`scripts/parse_qos.py`** & **`scripts/plot_qos.py`** sekarang juga.
+
+---
+
+## User (2026-12-18T13:05:11Z)
+
+untuk output yang diminta pada tugas besar ini berdasarkan file panduan tugas besar di referensi (terutama pada berkas skrip dan data mentah). Apakah sudah ready? kalau tidak, bagaimana step by step nya? /grill-me
+
+---
+
+## Assistant (2026-12-18T13:11:20Z)
+
+Hasil audit isi workspace menunjukkan berkas **skrip uji QoS, parser data, grafik, serta seluruh data mentah pengukuran QoS (`results/raw/` selain `.pcapng`) belum tersedia**. Sesuai keputusan dari pertanyaan tadi, saya buatkan skrip otomasi QoS (`run_qos_tests.py`), skrip pengolah rata-rata & Tabel III (`parse_qos.py`), skrip pembuat grafik 300 DPI (`plot_qos.py`), lalu memperbarui runbook VM sebelum memverifikasi sintaksnya.
+
+> *Tools used: update_steps, write_file, write_file, write_file*
+
+---
+
+## Assistant (2026-12-18T13:12:26Z)
+
+Berdasarkan audit isi folder terhadap panduan di [TUGAS BESAR SDN 23-GAB-02 GANJIL 2627.pptx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/TUGAS%20BESAR%20SDN%2023-GAB-02%20GANJIL%202627.pptx) (Slide 4–5):
+
+- **Berkas Skrip**: **Sekarang SUDAH READY 100%** (skrip topologi & controller sudah ada, dan saya baru menambahkan 3 skrip uji/olah QoS yang sebelumnya belum ada).
+- **Berkas Data Mentah & Luaran Akhir**: **BELUM READY** — di `results/raw/` baru ada **1 file** (`Tahap II. 3. Wireshark GUI + Terminal 2 — Rekam Paket OpenFlow 1.0 & Tes pingall.pcapng`), sedangkan log `iperf3`, `vm_env_info.txt`, `flow_table.txt`, screenshot `pingall`/`dump-flows`, grafik, paper, slide, dan arsip `.zip` belum ada di repo.
+
+---
+
+### 1. Audit Status Output Wajib (Saat Ini)
+
+| Kategori | File / Folder | Status |
+| :--- | :--- | :--- |
+| **Skrip Topologi & Controller** | [custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py), [start_pox_stp.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/start_pox_stp.sh) | **READY** |
+| **Skrip Setup, Capture, Failover** | [setup_vm_ubuntu.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/setup_vm_ubuntu.sh), [capture_stage2_evidence.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/capture_stage2_evidence.sh), [verify_stage3_failover.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/verify_stage3_failover.sh) | **READY** |
+| **Skrip Uji QoS, Parser & Grafik** | [run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py), [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py), [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py) | **READY** *(baru dibuat; lolos `py_compile` & regex test)* |
+| **Data Mentah (`results/raw/`)** | Baru `1` `.pcapng` Wireshark. `vm_env_info.txt`, `flow_table.txt`, `stp_failover_verify.txt`, & **18 log `iperf3` (3 skenario × 3 run)** belum ada | **BELUM READY** |
+| **Diagram & Screenshot (`diagrams/`)** | `
+<truncated 2771 bytes>
+ground traffic UDP `70M` pada `h2 → h6` & `h3 → h4`, `run1..3`)
+3. `link_failure` (`link s5 s1 down`, jeda 30s failover STP, lalu uji `h1 → h5` TCP + UDP `50M`, `run1..3`)
+
+Seluruh **18 file log `.txt`** otomatis tersimpan di `results/raw/`. *(Jika ingin mengambil screenshot proses `iperf3` di layar, perintah manual singkatnya ada di [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md) Tahap 3B bagian 2).*
+
+#### Langkah 5 — Generate Tabel III, Rekap CSV & 3 Grafik 300 DPI
+Setelah 18 file log di `results/raw/` lengkap:
+```bash
+python3 scripts/parse_qos.py
+python3 scripts/plot_qos.py
+```
+- Menghasilkan `results/processed/rekap_qos.csv`, `report/tabel-3-qos.md` (termasuk klasifikasi **ETSI TIPHON**), serta `results/processed/grafik_throughput.png`, `grafik_packet_loss.png`, dan `grafik_jitter.png` (300 DPI).
+
+#### Langkah 6 — Push Semua Bukti ke Repo
+```bash
+sudo chown -R "$USER:$USER" results/ diagrams/ report/
+sudo chmod -R a+rX results/ diagrams/ report/
+git add results/raw/* results/processed/* diagrams/*.png report/tabel-3-qos.md
+git commit -m "data(vm): upload raw QoS logs, processed charts & screenshots"
+git push origin HEAD
+```
+
+#### Langkah 7 — Susun Paper (6–8 Hal), Slide (15+5 Menit) & Packaging ZIP H-1
+Setelah seluruh bukti & angka rata-rata masuk ke repo Windows:
+1. Lengkapi [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md) dari `results/raw/vm_env_info.txt`.
+2. Susun paper final **6–8 halaman** sesuai template DOCX (Abstrak 150–250 kata, Bab I–V, Referensi IEEE ≥ 10 sumber, Lampiran A–C).
+3. Susun slide **15 menit** di `slides/`, gladi bersih tim untuk **5 menit Q&A**, lalu kemas arsip final **`submission/TUBES_SDN_Kel2_23-GAB-02.zip`** paling lambat **H-1 jadwal presentasi**.
+
+Kalau di VM Anda sekarang mau langsung dijalankan, silakan `git pull` dulu dan beri tahu hasilnya setelah Tahap 3–4 selesai di-push supaya kita lanjut mengisi `tabel-2-lingkungan.md` dan menyusun draf paper.
+
+---
+
+## User (2026-12-18T13:30:17Z)
+
+terkait qos sudah mengikuti ketentuan yang ada pada file TUGAS BESAR SDN 23-GAB-02 GANJIL 2627 kan?
+
+---
+
+## Assistant (2026-12-18T13:30:18Z)
+
+**Belum 100% sama — ada 1 perbedaan penting yang perlu Anda putuskan sekarang:** parameter **`Delay` menggunakan `ping`**.
+
+### Perbandingan Langsung: Ketentuan PPT & Template vs Skrip Saat Ini
+
+| Ketentuan di [TUGAS BESAR SDN 23-GAB-02 GANJIL 2627.pptx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/TUGAS%20BESAR%20SDN%2023-GAB-02%20GANJIL%202627.pptx) & [Template Laporan DOCX](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/template%20laporan/Template%20Laporan%20Tugas%20Besar%20SDN%20GANJIL%202627.docx) | Skrip Saat Ini ([run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py), [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py), [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py)) | Status |
+| :--- | :--- | :---: |
+| **Host sebagai server & client** *(Slide 4)* | `h5` (`10.0.0.5`) server, `h1` (`10.0.0.1`) client utama (+ `h2→h6`, `h3→h4` background) | **Sesuai** |
+| **Throughput, Jitter, Packet Loss pakai `iperf`/`iperf3`** *(Slide 4)* | `iperf3` TCP (Throughput) & `iperf3 -u` UDP (Jitter & Packet Loss) | **Sesuai** |
+| **Minimal 3× pengulangan per skenario, dirata-rata** *(Slide 4)* | Default `--runs 3`, dirata-rata oleh `parse_qos.py` | **Sesuai** |
+| **Tabel, grafik, dan analisis standar QoS** *(Slide 4 & DOCX)* | `Tabel III`, grafik 300 DPI, analisis ETSI TIPHON | **Sesuai** |
+| **Data mentah `iperf` & `capture`** *(Slide 5)* | 18 file log `iperf3` + file `.pcapng` Wireshark | **Sesuai** |
+| **`Delay` diukur pakai `ping`**, **data mentah `ping`**, **Persamaan (3) Delay**, & **kolom `Delay (ms)` di Tabel III** *(Slide 2, 4, 5 & DOCX)* | **Belum ada** — karena di aturan [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) bagian 3 tertulis *"3 metrik QoS ... tanpa kolom Delay; `pingall` dipakai khusus verifikasi konektivitas"* | **Belum Sesuai PPT** |
+
+---
+
+### Rekomendasi Saya
+Supaya **aman 100% saat dinilai dosen** terhadap PPT Slide 4–5 (`Data mentah ping, iperf, capture`) dan kolom baku **Tabel III** di Template DOCX (`Delay (ms) | Throughput (Mbps) | Packet loss (%) | Jitter (ms)`), sebaiknya **tambahkan kembali pengukuran `ping` (Delay)** ke dalam skrip:
+- Tambah `ping -c 30 10.0.0.5` (3× run per skenario → `results/raw/<skenario>_ping_run1..3.txt`, di Skenario 2 dijalankan bersamaan background traffic).
+- Tambah kolom **`Delay (ms)`** (rata-rata RTT/2 atau RTT dengan keterangan jelas) di `parse_qos.py` & **Tabel III**, plus `results/processed/grafik_delay.png` dan evaluasi **ITU-T G.114 / ETSI TIPHON**.
+
+Mau saya tambahkan **`ping` (Delay)** ke `run_qos_tests.py`, `parse_qos.py`, `plot_qos.py`, runbook, dan perbarui [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) sekarang, atau tetap bertahan di 3 metrik tanpa Delay?
+
+---
+
+## User (2026-12-18T13:31:25Z)
+
+/plan
+
+---
+
+## Assistant (2026-12-18T13:31:26Z)
+
+Saya akan memeriksa seluruh file di workspace yang merujuk pada aturan 3 metrik / *tanpa kolom Delay* (`GEMINI.md`, `docs/`, `scripts/`, `README.md`) terlebih dahulu agar rencana penyelarasan QoS terhadap ketentuan PPT dan template DOCX mencakup semua komponen secara konsisten.
+
+> *Tools used: read_file, run_command*
+
+---
+
+## Assistant (2026-12-18T13:32:32Z)
+
+Rencana penyelarasan **4 metrik QoS lengkap (`Delay` via `ping`, `Throughput` TCP, `Jitter` & `Packet Loss` UDP via `iperf3`)** agar 100% sesuai PPT Slide 2, 4, 5 dan Template Laporan DOCX sudah saya susun di [qos_delay_compliance_plan.md](file:///C:/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/qos_delay_compliance_plan.md).
+
+Sebelum saya eksekusi, mohon konfirmasi 2 hal pada rencana tersebut:
+1. Persetujuan memperbarui aturan [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) dari 3 metrik (tanpa Delay) menjadi **4 metrik lengkap**.
+2. Definisi angka pada kolom `Delay (ms)` Tabel III: memakai **One-Way Delay (`RTT avg / 2`)** *(rekomendasi, selaras dengan ambang one-way ITU-T G.114 & ETSI TIPHON)* atau menampilkan **`RTT avg` langsung** dari `ping`.
+
+Silakan tinjau rencananya — jika sudah cocok, klik **Proceed** (atau balas konfirmasi) agar langsung saya terapkan.
+
+---
+
+## User (2026-12-18T13:34:30Z)
+
+/grill-me
+
+---
+
+## Assistant (2026-12-18T13:37:47Z)
+
+Rencana implementasi sudah saya perbarui sesuai seluruh keputusan hasil diskusi di [qos_delay_compliance_plan.md](file:///C:/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/qos_delay_compliance_plan.md) (tetap 3 metrik QoS utama tanpa mengubah `GEMINI.md` maupun `plot_qos.py`, dengan tambahan perekaman arsip mentah `ping` dan audit non-blocking).
+
+Jika rencana final tersebut sudah sesuai, klik **Proceed** (atau balas konfirmasi) agar langsung saya terapkan dan verifikasi.
+
+---
+
+## User (2026-12-18T13:39:31Z)
+
+Comments on artifact URI: file:///c%3A/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/qos_delay_compliance_plan.md
+
+The user has approved this document.
+
+---
+
+## Assistant (2026-12-18T13:39:31Z)
+
+Rencana sudah disetujui — saya mulai menerapkan pembaruan pada `scripts/run_qos_tests.py` (penambahan arsip `pingall_verify.txt` dan `ping -c 20 -i 0.2` 3× run per skenario) dan `scripts/parse_qos.py` (audit arsip `ping` non-blocking sambil mempertahankan 3 metrik QoS utama).
+
+> *Tools used: update_steps, read_file, edit_file, edit_file*
+
+---
+
+## Assistant (2026-12-18T13:40:30Z)
+
+Skrip `run_qos_tests.py`, `parse_qos.py`, runbook VM, dan `report/ai-usage-log.md` sudah diperbarui. Sekarang saya menjalankan uji validasi sintaks, pengujian *parser* dan audit arsip `ping` terisolasi, lalu memperbarui `walkthrough.md`.
+
+> *Tools used: update_steps, read_file, run_command*
+
+---
+
+## Assistant (2026-12-18T13:41:40Z)
+
+Seluruh perubahan sesuai rencana yang disetujui sudah diterapkan dan diverifikasi (rincian lengkap perubahan & hasil uji tercatat di [walkthrough.md](file:///C:/Users/Pongo/.gemini/antigravity/brain/86d14273-fc12-4492-ac5a-e31234e3ca70/walkthrough.md)):
+
+### File yang Diperbarui
+- [run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py) — Menambahkan perekaman otomatis `results/raw/pingall_verify.txt` dan 9 file arsip `results/raw/<skenario>_ping_run1..3.txt` (`ping -c 20 -i 0.2 10.0.0.5`) bersama 18 log `iperf3` TCP/UDP (**total 28 file log mentah**).
+- [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py) — Mempertahankan **Tabel III & `rekap_qos.csv` tetap 3 metrik utama** (`Throughput`, `Packet Loss`, `Jitter`, tanpa kolom Delay) serta menambahkan cek status arsip `ping` secara non-blocking.
+- [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md) & [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md) — Menyinkronkan panduan Tahap 3B–4 (28 file mentah + 3 grafik 300 DPI) dan mencatat 1 baris log penggunaan AI.
+- [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) dan [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py) tetap utuh (3 metrik terkunci).
+
+### Hasil Verifikasi
+- `py_compile` (`4` file Python): **PASS** (`exit=0`).
+- Guardrail `scripts/parse_qos.py` pada folder `results/raw/` kosong: **PASS** (`exit=1`, menolak mengarang angka).
+- Unit test terisolasi (`summarize_ping_archives`, `parse_tcp_log`, `parse_udp_log`): **PASS** (`pingall=True, ping_files=9, tcp=90.4 Mbps, jitter=0.145 ms, loss=0.018%`).
+
+### Siap Dijalankan di VM Ubuntu (Tahap 3 → 4)
+```bash
+# 1. Tarik skrip terbaru di VM (tanpa sudo)
+git pull
+
+# 2. Terminal 1 — Nyalakan POX STP
+sudo bash controller/start_pox_stp.sh
+
+# 3. Terminal 2 — Ambil seluruh 28 file data mentah otomatis
+sudo python3 scripts/run_qos_tests.py --runs 3 --duration 15 --udp-bw 50M --bg-bw 70M
+
+# 4. Olah Tabel III + 3 grafik 300 DPI
+python3 scripts/parse_qos.py
+python3 scripts/plot_qos.py
+```
+
+Setelah selesai dijalankan dan di-push ke GitHub, kabari saya supaya kita lanjut mengisi [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md) dan menyusun draf paper.
+
+---
+
+## User (2026-12-19T03:30:28Z)
+
+udah di push ke github?
+
+---
+
+## Assistant (2026-12-19T03:30:42Z)
+
+**Belum** — commit terakhir yang sudah di-push di `origin/main` masih `728fd7e`.
+
+Daftar file lokal yang belum di-commit dan di-push:
+- **Skrip & dokumentasi QoS terbaru**:
+  - [run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py)
+  - [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py)
+  - [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py)
+  - [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md)
+  - [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md)
+- **File *untracked* lain yang juga ada di lokal**:
+  - `results/raw/Tahap II. 3. Wireshark GUI + Terminal 2 — Rekam Paket OpenFlow 1.0 & Tes pingall.pcapng`
+  - `references/MATERI DAN TUGAS SDN-07.docx`, `references/Pengenalan Mininet-40275.pdf`, `references/SDN-PERTEMUAN 08.pdf`
+
+Mau saya `commit` & `push` sekarang khusus 5 file skrip/runbook/log di atas (supaya bisa langsung `git pull` di VM), atau sekalian mengikutkan file `.pcapng` dan/atau file `references/` juga?
+
+---
+
+## User (2026-12-19T03:31:44Z)
+
+boleh
+
+---
+
+## Assistant (2026-12-19T03:34:36Z)
+
+Sudah berhasil di-commit dan di-push ke `origin/main` (**commit `7aa2e5f`**):
+- [run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py)
+- [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py)
+- [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py)
+- [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md)
+- [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md)
+
+*(File `.pcapng` dan 3 file materi di `references/` belum di-commit/push agar repo tetap ringan).*
+
+Di VM Ubuntu Anda sekarang bisa langsung menjalankan `git pull` lalu eksekusi Tahap 3–4 sesuai [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md).
+
+---
+
+## User (2026-12-19T03:41:40Z)
+
+Jelaskan overviewnya untuk melengkapi laporan (kecuali bagian yang membutuhkan data, itu belum selesai mininetnya) /grill-me
+
+---
+
+## Assistant (2026-12-19T03:44:14Z)
+
+Berikut adalah **overview lengkap & peta kelengkapan seluruh bagian laporan (Paper Konferensi IEEE 6–8 Halaman)** yang disusun dalam bahasa umum tanpa istilah/path folder lokal, supaya bisa langsung dibagikan ke grup WhatsApp tim.
+
+Sekitar **60% isi laporan sudah bisa dikerjakan dan dirampungkan sekarang** tanpa harus menunggu pengujian Mininet selesai.
+
+---
+
+### 1. Peta Status Setiap Bagian Laporan (Target Total: 6–8 Halaman)
+
+| Bagian Laporan | Estimasi Porsi | Status | Apa yang Harus Diisi? |
+| :--- | :---: | :---: | :--- |
+| **Judul & Identitas** | ~0,25 hal | **Bisa Sekarang** | Judul maksimal **15 kata** (mencerminkan Leaf-Spine + POX + QoS), 6 Nama + NIM Kelompok 2 (`23-GAB-02`), Prodi S1 Teknik Telekomunikasi Telkom University Jakarta, email ketua. |
+| **Abstrak & Kata Kunci** | ~0,25 hal | *Tunggu Data* | **150–250 kata**, tepat **1 paragraf**, **tanpa sitasi/gambar**. Memuat latar belakang, topologi & sumber, metode, **angka hasil utama QoS**, dan kesimpulan + **4–6 kata kunci**. *(Siapkan kerangkanya dulu, angka diisi belakangan).* |
+| **Bab I — Pendahuluan** | ~0,75–1 hal | **Bisa Sekarang** | Latar belakang Data Center (*East-West traffic*) & SDN, rumusan masalah, tujuan pengujian, **4 pembeda kelompok dari paper referensi *Sultan et al. (2020)***, dan susunan paper (*"Bagian II membahas..., Bagian III..."*). |
+| **Bab II — Tinjauan Pustaka (A–D)** | ~1,5–2 hal | **Bisa Sekarang** | **II.A** SDN & OpenFlow 1.0 (`control` vs `data plane`); **II.B** Mininet & POX (`discovery`, `spanning_tree`, `l2_learning`); **II.C** Parameter QoS + **Persamaan bernomor `(1)`, `(2)`, `(3)`** sesuai template + Jitter & standar **ETSI TIPHON**; **II.D** Ringkasan **3–5 penelitian terkait** + perbedaan kontribusi kita. |
+| **Bab III.A — Sumber & Rancangan Topologi** | ~1 hal | **Bisa Sekarang** | Alasan pilih *Sultan et al. (2020)* (`arXiv:2009.08492`), klarifikasi **Fig. 1** (2 Leaf) vs **Sec. III.A** (3 Leaf) + penyederhanaan menjadi **4 Spine (`s1–s4`) × 3 Leaf (`s5–s7`) = 7 switch, 12 link*
+<truncated 4019 bytes>
+unggu pengujian Mininet selesai, sekitar *60% isi laporan sudah bisa kita cicil & beresin sekarang*:
+
+✅ *YANG BISA DIKERJAKAN SEKARANG (TANPA DATA MININET):*
+1. *Header*: Judul (maks. 15 kata) + 6 Nama & NIM lengkap Kelompok 2.
+2. *Bab I (Pendahuluan)*: Latar belakang Data Center & SDN, rumusan masalah, tujuan, 4 pembeda kita vs paper Sultan et al. (2020), dan susunan paper.
+3. *Bab II (Tinjauan Pustaka)*:
+   - II.A SDN & OpenFlow 1.0
+   - II.B Mininet & POX (discovery, spanning_tree, l2_learning)
+   - II.C Parameter QoS + Rumus bernomor (1)-(3) & standar ETSI TIPHON
+   - II.D Ringkas 3-5 penelitian terkait & bedanya dengan proyek kita
+4. *Bab III.A (Topologi)*: Alasan pilih Sultan et al. (2020), klarifikasi 2 Leaf vs 3 Leaf -> rancangan kita *4 Spine (s1-s4) x 3 Leaf (s5-s7) = 7 switch, 12 link + 6 host (h1-h6)*, pasang Gbr. 1 (asli), Gbr. 2 (rancangan), & Tabel I.
+5. *Bab III.C (Skenario Uji)*: Peran host (h1->h5 utama; h2->h6 & h3->h4 background 70M), 3 skenario (Baseline, Background Traffic, Link Failure `link s5 s1 down`), durasi 15 detik, UDP 50M, min. 3x ulang + arsip ping.
+6. *Referensi IEEE*: Min. 10 sumber (min. 5 jurnal/prosiding), urut [1], [2], dst. sesuai teks.
+7. *Lampiran A, B, C*: Tabel 6 anggota + NIM, nama ZIP `TUBES_SDN_Kel2_23-GAB-02.zip`, & draf pernyataan penggunaan AI.
+
+⏳ *YANG MENUNGGU HASIL MININET (DIKOSONGKAN DULU / PLACEHOLDER):*
+- *Abstrak* (150-250 kata, butuh angka hasil QoS)
+- *Bab III.B / Tabel II* (versi asli Ubuntu/Mininet/OVS/POX/iperf3/Wireshark dari VM)
+- *Bab IV.A, IV.B, IV.C* (screenshot pingall, dump-flows, Wireshark, Tabel III, 3 grafik, & analisis ETSI TIPHON)
+- *Bab V (Kesimpulan)* (butuh angka hasil utama)
+
+⚠️ *INGAT SYARAT TEMPLATE:* Total 6–8 halaman PDF, judul ≤ 15 kata, Abstrak 0 sitasi, dan semua Gambar/Tabel/Rumus wajib disebut di teks.
+```
+
+Kalau tim sudah siap mulai mencicil salah satu bagian yang bertanda **Bisa Sekarang** (misalnya menyusun **Bab I**, **Bab II**, atau **Bab III.A & III.C**), tinggal beri tahu bagian mana dulu yang mau dikerjakan.
+
+---
+
+## User (2026-12-19T04:29:48Z)
+
+recommend saya judul
+
+---
+
+## Assistant (2026-12-19T04:29:48Z)
+
+Sesuai aturan template (**maksimal 15 kata**, mencerminkan **topologi** + **fokus pengujian QoS**) serta arsitektur terkunci Kelompok 2 (**Leaf-Spine 4×3**, **Mininet**, **POX OpenFlow 1.0 STP**, **ETSI TIPHON**), berikut 5 opsi judul yang aman di bawah batas 15 kata (bahkan jika kata bertanda hubung dihitung terpisah):
+
+1. **Rekomendasi Utama (13 kata — paling lengkap):**
+   > **Evaluasi QoS Jaringan Leaf-Spine Menggunakan Mininet dan POX STP pada Beban dan Failover**
+   *(Mencakup topologi, emulator, controller STP, fokus QoS, serta skenario Background Traffic dan Link Failure sekaligus).*
+
+2. **Fokus Standar Evaluasi (12 kata):**
+   > **Analisis QoS Topologi Leaf-Spine Berbasis POX OpenFlow 1.0 Berdasarkan Standar ETSI TIPHON**
+
+3. **Fokus Data Center *East-West* (12 kata):**
+   > **Evaluasi QoS Trafik East-West Pusat Data Leaf-Spine Menggunakan Mininet dan POX Controller**
+
+4. **Fokus Ketahanan & *Failover* (12 kata):**
+   > **Pengujian QoS dan Failover Topologi Leaf-Spine Menggunakan Mininet dan POX Spanning Tree**
+
+5. **Ringkas & Spesifik Skala (11 kata):**
+   > **Analisis Kinerja QoS Leaf-Spine 4×3 Berbasis Mininet dan POX OpenFlow 1.0**
+
+Kalau ingin paling kuat untuk nilai akademis sekaligus pas dengan 3 skenario uji kelompok, saya sarankan **Opsi 1** (atau **Opsi 2** bila ingin menonjolkan standar **ETSI TIPHON** langsung di judul). Mau mengunci salah satu opsi di atas?
 
 ---

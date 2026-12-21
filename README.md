@@ -77,12 +77,12 @@ cat results/raw/vm_env_info.txt
 ```
 
 ### Fase 3 — Implementasi & Pengujian QoS
-- [ ] Buat skrip topologi Mininet di `topology/` sesuai Tabel Pemetaan Node.
-- [ ] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`sudo pox log.level --INFO openflow.discovery --eat-early-packets openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
-- [ ] Jalankan `pingall` dan simpan screenshot ke `diagrams/`.
-- [ ] Jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (dan `s1`) lalu simpan hasil/screenshot ke `diagrams/`.
-- [ ] Jalankan pengukuran QoS untuk Skenario 1, 2, dan 3 (masing-masing **min. 3 kali pengulangan**), simpan log mentah ke `results/raw/`.
-- [ ] Hitung rata-rata dan buat grafik per parameter QoS ke `results/processed/`.
+- [x] Buat skrip topologi Mininet di `topology/` sesuai Tabel Pemetaan Node (`topology/custom_topo.py`).
+- [x] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`sudo pox log.level --INFO openflow.discovery --eat-early-packets openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
+- [x] Jalankan `pingall` dan simpan screenshot ke `diagrams/` (`diagrams/pingall.png`, `results/raw/pingall_verify.txt`).
+- [x] Jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (dan `s1`) lalu simpan hasil/screenshot ke `diagrams/` (`diagrams/dump_flows.png`).
+- [x] Jalankan pengukuran QoS untuk Skenario 1, 2 (`-b 25M`), dan 3 (masing-masing **3× pengulangan**), simpan log mentah ke `results/raw/` (18 log `iperf3` + `openflow_capture.pcapng` + 19 screenshot di `diagrams/qos/`).
+- [x] Hitung rata-rata dan buat grafik per parameter QoS ke `results/processed/` (`rekap_qos.csv`, `report/tabel-3-qos.md`, & 3 grafik 300 DPI).
 
 ### Fase 4 — Penulisan Paper Konferensi (6–8 Halaman)
 - [ ] Gunakan `references/template laporan/Template Laporan Tugas Besar SDN GANJIL 2627.docx`.

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2 min-w-0">
+    <!-- Compact Top Selector Strip -->
+    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+      <div id="roleBar" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap"></div>
+      <div class="hidden sm:flex items-center gap-3 text-xs text-[var(--muted-foreground)] shrink-0">
+        <span><span class="inline-block w-2.5 h-1 rounded bg-[var(--chart-1)] mr-1 align-middle"></span>Input</span>
+        <span><span class="inline-block w-2.5 h-1 rounded bg-[var(--success)] mr-1 align-middle"></span>Output / Serah-Terima</span>
+      </div>
+    </div>
+
+    <!-- Interactive Workflow SVG -->
+    <div class="w-full overflow-x-auto rounded-lg border border-[var(--card-border)] bg-[var(--card)]">
+      <svg id="wfSvg" viewBox="0 0 820 250" class="w-full min-w-[620px] sm:min-w-0 h-[242px] block"></svg>
+    </div>
+
+    <!-- Expected Output Detail Strip -->
+    <div id="detailStrip" class="rounded-lg border border-[var(--card-border)] bg-[var(--card)] px-3 py-2 text-xs"></div>
+  </div>
+
+  <script>
+    const NODES = [
+      {
+        id: "A1", tag: "Anggota 1", title: "Topologi & Mininet", sub: "Tabel I • custom_topo • pingall",
+        x: 34, y: 42, w: 146, h: 58, lane: "tech",
+        receive: "Acuan label node dari A5 & controller Ryu dari A2",
+        outputs: "Skrip Mininet (.py), Screenshot pingall & dump-flows (.png), FlowTable (.txt), Word Tabel I + Bab III.A & IV.A",
+        handoff: "Kirim ke A2 & A3 (skrip .py), kirim ke A6 (Word & screenshot via WA)"
+      },
+      {
+        id: "A2", tag: "Anggota 2", title: "VM, Ryu STP & HTB", sub: "Tabel II • simple_switch_stp_13",
+        x: 218, y: 42, w: 148, h: 58, lane: "tech",
+        receive: "Skrip topologi Mininet (.py) dari A1",
+        outputs: "ZIP konfigurasi Ryu STP & OVS HTB QoS, catatan link failover (S3), Word Tabel II + Bab III.B",
+        handoff: "Integrasi bareng A1, kirim setting ke A3, kirim Word & ZIP ke A6"
+      },
+      {
+        id: "A3", tag: "Anggota 3", title: "Uji QoS (4×3 Run)", sub: "S1 • S2A • S2B • S3 (ping/iperf3)",
+        x: 404, y: 42, w: 148, h: 58, lane: "tech",
+        receive: "Skrip Mininet dari A1 + setting Ryu & HTB QoS dari A2",
+        outputs: "ZIP seluruh log mentah (.txt) 4 skenario × 3 run, skrip uji QoS, Word Bab III.C",
+        handoff: "Kirim ZIP log mentah ke A4 (untuk diolah) & ke A6 (arsip ZIP)"
+      },
+      {
+        id: "A4", tag: "Anggota 4", title: "Data, Grafik & TIPHON", sub: "Tabel III • 4 Grafik • Bab IV.B–C",
+        x: 590, y: 42, w: 158, h: 58, lane: "tech",
+        receive: "ZIP 12 set log mentah (.txt) dari A3",
+        outputs: "File rekap Excel/CSV, 4 gambar grafik tajam (.png via Document), Word Tabel III + Bab IV.B & IV.C",
+        handoff: "Kirim rekap, 4 grafik, & Word analisis ke A6"
+      },
+      {
+        id: "A5", tag: "Anggota 5", title: "Diagram & Pustaka", sub: "Gbr 1–2 • Bab II • ≥10 Ref IEEE",
+        x: 86, y: 164, w: 162, h: 58, lane: "doc",
+        receive: "Paper referensi Sultan et al. (2020) — mulai paralel sejak Hari 1",
+        outputs: "Gbr. 1 (asli) & Gbr. 2 (rancangan 5×3 + 6 Host .png), Word Bab II (A–D) + min. 10 Referensi IEEE",
+        handoff: "Samakan label node dengan A1, kirim gambar & Word ke A6"
+      },
+      {
+        id: "A6", tag: "Anggota 6", title: "Gabung Paper, Slide & ZIP", sub: "Bab I • Abstrak • Bab V • Audit",
+        x: 344, y: 164, w: 184, h: 58, lane: "doc",
+        receive: "Seluruh file Word, gambar, grafik, kode & log dari A1–A5 di grup WA",
+        outputs: "Paper PDF Final (6–8 hal), Slide Presentasi 15 Menit (.pptx), & paket TUBES_SDN_Kel2_23-GAB-02.zip",
+        handoff: "Kirim ke grup WA untuk review & gladi bersih seluruh tim (A1–A6)"
+      },
+      {
+        id: "FINAL", tag: "Target H-1", title: "Pengumpulan & Presentasi", sub: "PDF 6–8 Hal • Slide 15m • ZIP",
+        x: 604, y: 164, w: 172, h: 58, lane: "final",
+        receive: "Paket final teraudit dari A6 + kesiapan Q&A seluruh 6 anggota",
+        outputs: "1. Paper PDF (6–8 hal)  •  2. Slide 15+5 menit  •  3. TUBES_SDN_Kel2_23-GAB-02.zip (maks. H-1)",
+        handoff: "Dikumpulkan ke Drive dosen & dipresentasikan bersama di kelas (Minggu 15–16)"
+      }
+    ];
+
+    const EDGES = [
+      { from: "A5", to: "A1", label: "Label node", path: "M 136 164 L 107 100" },
+      { from: "A1", to: "A2", label: "Mininet↔Ryu", path: "M 180 71 L 218 71", bi: true },
+      { from: "A1", to: "A3", label: "Skrip .py", path: "M 122 42 Q 290 8 462 42" },
+      { from: "A2", to: "A3", label: "Ryu & HTB", path: "M 366 71 L 404 71" },
+      { from: "A3", to: "A4", label: "Log .txt (3×)", path: "M 552 71 L 590 71" },
+      { from: "A1", to: "A6", label: "Bab III.A/IV.A", path: "M 150 100 Q 235 142 365 164" },
+      { from: "A2", to: "A6", label: "Tabel II & III.B", path: "M 310 100 Q 345 135 405 164" },
+      { from: "A3", to: "A6", label: "Bab III.C & Log", path: "M 472 100 L 455 164" },
+      { from: "A4", to: "A6", label: "Tabel III & 4 Grafik", path: "M 642 100 Q 595 145 505 164" },
+      { from: "A5", to: "A6", label: "Gbr 1–2, Bab II, IEEE", path: "M 248 193 L 344 193" },
+      { from: "A6", to: "FINAL", label: "ZIP H-1 & Slide", path: "M 528 193 L 604 193" }
+    ];
+
+    let selected = "ALL";
+    const roleBar = document.getElementById("roleBar");
+    const wfSvg = document.getElementById("wfSvg");
+    const detailStrip = document.getElementById("detailStrip");
+
+    function render() {
+      const btnDefs = [
+        { id: "ALL", label: "Semua Alur" },
+        ...NODES.map(n => ({ id: n.id, label: n.id === "FINAL" ? "Output Final" : n.id }))
+      ];
+
+      roleBar.innerHTML = btnDefs.map(b => {
+        const active = selected === b.id;
+        return `<button data-id="${b.id}" class="role-btn shrink-0 px-2.5 py-1 rounded text-xs font-semibold cursor-pointer transition-colors"
+          style="background-color:${active ? 'var(--primary)' : 'transparent'};color:${active ? 'var(--primary-foreground)' : 'var(--muted-foreground)'};border:1px solid ${active ? 'var(--primary)' : 'var(--card-border)'};">${b.label}</button>`;
+      }).join("");
+
+      const incomingSet = new Set();
+      const outgoingSet = new Set();
+      if (selected !== "ALL") {
+        EDGES.forEach((e, idx) => {
+          if (e.to === selected || (e.bi && e.from === selected)) incomingSet.add(idx);
+          if (e.from === selected || (e.bi && e.to === selected)) outgoingSet.add(idx);
+        });
+      }
+
+      const relatedNodes = new Set([selected]);
+      if (selected !== "ALL") {
+        EDGES.forEach((e, idx) => {
+          if (incomingSet.has(idx) || outgoingSet.has(idx)) {
+            relatedNodes.add(e.from);
+            relatedNodes.add(e.to);
+          }
+        });
+      }
+
+      let svg = `
+        <defs>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-1)" />
+          </marker>
+          <marker id="arr-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--success)" />
+          </marker>
+        </defs>
+        <text x="34" y="20" font-size="11" font-weight="700" fill="var(--muted-foreground)">JALUR TEKNIS &amp; SIMULASI VM (BERURUTAN)</text>
+        <text x="86" y="146" font-size="11" font-weight="700" fill="var(--muted-foreground)">JALUR PARALEL PENULISAN, INTEGRASI WA &amp; PENGUMPULAN</text>
+      `;
+
+      EDGES.forEach((e, idx) => {
+        const isIn = incomingSet.has(idx);
+        const isOut = outgoingSet.has(idx);
+        let stroke = "var(--muted-foreground)";
+        let marker = "url(#arr-muted)";
+        let opacity = selected === "ALL" ? "0.62" : "0.14";
+        let width = "1.6";
+
+        if (selected !== "ALL") {
+          if (isOut && !isIn) { stroke = "var(--success)"; marker = "url(#arr-out)"; opacity = "0.95"; width = "2.4"; }
+          else if (isIn && !isOut) { stroke = "var(--chart-1)"; marker = "url(#arr-in)"; opacity = "0.95"; width = "2.4"; }
+          else if (isIn && isOut) { stroke = "var(--primary)"; marker = "url(#arr-in)"; opacity = "0.95"; width = "2.4"; }
+        }
+
+        const startMarker = e.bi ? `marker-start="${marker}"` : "";
+        svg += `<path d="${e.path}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" marker-end="${marker}" ${startMarker} />`;
+      });
+
+      NODES.forEach(n => {
+        const isSel = selected === n.id;
+        const isDim = selected !== "ALL" && !relatedNodes.has(n.id);
+        let border = "var(--card-border)";
+        if (isSel) border = "var(--primary)";
+        else if (n.lane === "final") border = "var(--success)";
+        else if (n.lane === "doc") border = "var(--chart-2)";
+        else border = "var(--chart-1)";
+
+        svg += `
+          <g data-id="${n.id}" class="wf-node" style="cursor:pointer;opacity:${isDim ? 0.28 : 1};">
+            <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9" fill="var(--background)" stroke="${border}" stroke-width="${isSel ? 2.6 : 1.7}" />
+            <text x="${n.x + 10}" y="${n.y + 17}" font-size="10.5" font-weight="700" fill="${border}">${n.tag}</text>
+            <text x="${n.x + 10}" y="${n.y + 34}" font-size="12" font-weight="700" fill="var(--foreground)">${n.title}</text>
+            <text x="${n.x + 10}" y="${n.y + 49}" font-size="10" fill="var(--muted-foreground)">${n.sub}</text>
+          </g>
+        `;
+      });
+
+      wfSvg.innerHTML = svg;
+
+      if (selected === "ALL") {
+        detailStrip.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><strong class="text-[var(--primary)]">Cara Pakai:</strong> Klik salah satu kotak (<strong>A1–A6</strong> atau <strong>Output Final</strong>) untuk menyorot input, serah-terima via grup WA, dan daftar output spesifiknya.</div>
+            <div class="text-[var(--muted-foreground)] font-mono">A5 &amp; A6 jalan paralel sejak Hari 1</div>
+          </div>
+        `;
+      } else {
+        const cur = NODES.find(n => n.id === selected);
+        detailStrip.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div><span class="font-bold" style="color:var(--chart-1);">Input (${cur.tag}):</span> <span class="text-[var(--muted-foreground)]">${cur.receive}</span></div>
+            <div><span class="font-bold text-[var(--foreground);">Output Diharapkan:</span> <span class="text-[var(--muted-foreground)]">${cur.outputs}</span></div>
+            <div><span class="font-bold" style="color:var(--success);">Serah-Terima (WA):</span> <span class="text-[var(--muted-foreground)]">${cur.handoff}</span></div>
+          </div>
+        `;
+      }
+    }
+
+    roleBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".role-btn");
+      if (!btn) return;
+      selected = btn.dataset.id;
+      render();
+    });
+
+    wfSvg.addEventListener("click", (e) => {
+      const node = e.target.closest(".wf-node");
+      if (!node) return;
+      selected = selected === node.dataset.id ? "ALL" : node.dataset.id;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

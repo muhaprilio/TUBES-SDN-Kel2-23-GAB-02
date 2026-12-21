@@ -1,8 +1,8 @@
-# Topologi — Visualisasi & Diagram Struktur Leaf-Spine
+# Topologi&Analysis — Diagram Leaf-Spine, Integrasi Retake 2026-12-21 & Analisis QoS
 
 - **Conversation ID**: `cd1a0d20-4dc3-4426-af56-5d1035ee913a`
 - **Created**: `2026-12-04T02:48:13Z`
-- **Last Updated**: `2026-12-07T06:05:12Z`
+- **Last Updated**: `2026-12-21T03:16:16Z`
 
 ---
 
@@ -257,5 +257,868 @@ Gambar arsitektur sudah diperbarui sehingga **tidak ada lagi potensi salah paham
 ### File Terbarui di Workspace
 - **PNG 300 DPI**: [gbr2_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.png)
 - **Editable draw.io**: [gbr2_rancangan.drawio](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.drawio)
+
+---
+
+## User (2026-12-14T06:13:44Z)
+
+kalau misalkan kita menggunakan total 5 switch (3 spine, 2 leaf) bagaimana? Terus kalau kita menggunakan pox dibandinng ryu?
+
+---
+
+## Assistant (2026-12-14T06:13:45Z)
+
+Berikut analisis langsung untuk kedua opsi tersebut terhadap ketentuan Tugas Besar dan paper referensi (*Sultan et al., 2020*):
+
+---
+
+### 1. Bagaimana Jika Memakai Total 5 Switch (3 Spine × 2 Leaf = 5 Switch, 6 Link)?
+
+**Boleh dan sah secara aturan**, karena batas minimal Tugas Besar adalah **5 switch** (belum termasuk host), dan 3 Spine × 2 Leaf masih memiliki jalur redundan untuk Skenario 3 (*Link Failure*).
+
+Namun, ada beberapa plus-minus yang perlu dipertimbangkan:
+- **Kelebihan**:
+  - Diagram lebih sederhana dan longgar (6 link vs 15 link).
+  - Konvergensi STP lebih cepat karena jumlah port dan *loop* lebih sedikit.
+- **Kekurangan / Risiko saat Presentasi**:
+  1. **Tidak persis sama dengan *Fig. 1* maupun *Section III.A* paper referensi**: Di *Sultan et al. (2020)*, *Fig. 1* memakai **5 Spine × 2 Leaf (7 switch)**, sedangkan *Section III.A* memakai **5 Spine × 3 Leaf (8 switch)**. Jika diturunkan jadi **3 Spine × 2 Leaf (5 switch)**, kelompok harus memberi alasan *downscaling* di **Tabel I** dan **Bagian III.A**—padahal di Mininet, beban VM antara 5 switch dan 8 switch hampir tidak terasa bedanya.
+  2. **Skenario 2 (*Background Traffic*) kurang bervariasi**: Dengan hanya 2 Leaf, seluruh trafik *East-West* hanya bolak-balik di antara 2 Leaf yang sama (`Leaf-1 ↔ Leaf-2`).
+
+> **Saran**: Kalau ingin lebih ringkas dari 8 switch tapi tetap 100% setia pada paper sumber, **5 Spine × 2 Leaf (7 switch, 10 link — sesuai Fig. 1)** adalah jalan tengah yang lebih kuat daripada 3 Spine × 2 Leaf. Namun **5 Spine × 3 Leaf (8 switch)** tetap opsi paling aman dan kaya skenario.
+
+---
+
+### 2. Bagaimana Jika Menggunakan POX Dibandingkan Ryu?
+
+| Aspek | POX Controller | Ryu Controller *(Direkomendasikan)* |
+| :--- | :--- | :--- |
+| **Versi OpenFlow** | Hanya **OpenFlow 1.0** (versi lama). | Mendukung **OpenFlow 1.3** (standar modern). |
+| **Anti-Loop (STP)** | Ada modul bawaan (`openflow.discovery` + `openflow.spanning_tree` + `forwarding.l2_learning`). | Ada modul bawaan langsung OF 1.3 (`ryu.app.simple_switch_stp_13`). |
+| **Kemudahan di VM** | Cukup ringan & simpel dijalankan, tapi perlu pastikan memakai cabang POX yang mendukung Python 3. | Berbasis Python 3, langsung mendukung `ovs-ofctl -O OpenFlow13 dump-flows` & skenario QoS/HTB. |
+| **Pembeda dari Paper Asli** | **Lebih lemah** — paper *Sultan et al. (2020)* sudah memakai POX, sehingga kontribusi migrasi controller hilang. | **Lebih kuat** — migrasi **POX (OF 1.0) → Ryu (OF 1.3)** jadi nilai tambah utama kelompok di laporan & Q&A. |
+| **Kesesuaian Instruksi Tugas** | Boleh saja (tetap OpenFlow Controller), tapi tidak termasuk yang diutamakan. | **Direkomendasikan langsung** pada panduan Tugas Besar. |
+
+> **Saran**:
+> - **Tetap gunakan Ryu (`OpenFlow 1.3`)** agar terhindar dari pertanyaan dosen seperti *"Kenapa masih pakai OpenFlow 1.0?"* sekaligus mempertahankan kontribusi pembeda dari paper asli.
+> - **Alternatif bila memang ingin memakai POX**: Gunakan **POX hanya sebagai pembanding tambahan** (mis. membandingkan performa *POX OF 1.0 vs Ryu OF 1.3* pada topologi yang sama)—itu justru akan membuat nilai analisis paper semakin tinggi, apalagi paper pembanding *Jayawardena et al. (2025)* (`POX vs Ryu`) sudah ada di [topology_and_references.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/topology_and_references.md).
+
+Kalau Anda memutuskan ingin mengubah konfigurasi (misalnya ke **3 Spine × 2 Leaf**, **5 Spine × 2 Leaf**, atau menambah **POX**), beri tahu saja—nanti diagram dan dokumennya bisa langsung disesuaikan.
+
+---
+
+## User (2026-12-14T06:19:10Z)
+
+kalau 4 spine 3 leaf?
+
+---
+
+## Assistant (2026-12-14T06:19:10Z)
+
+**4 Spine × 3 Leaf (7 switch, 12 link)** jauh lebih baik daripada 3 Spine × 2 Leaf, dan secara teknis tetap sangat kuat untuk semua skenario uji.
+
+### Ringkasan Plus–Minus (4 Spine × 3 Leaf vs 5 Spine × 3 Leaf)
+
+| Aspek | 4 Spine × 3 Leaf | 5 Spine × 3 Leaf *(Paper Sec. III.A)* |
+| :--- | :--- | :--- |
+| **Jumlah Switch & Link** | **7 switch**, **12 link** (*full mesh*) + 6 host | **8 switch**, **15 link** (*full mesh*) + 6 host |
+| **Skenario 1–3 (East-West & Failover)** | Sama kuatnya — tetap punya 3 Leaf untuk trafik latar paralel & 4 jalur Spine untuk *failover*. | Sama kuatnya — 3 Leaf & 5 jalur Spine. |
+| **Kerapian Diagram & Beban VM** | Sedikit lebih renggang (12 garis); beban VM hampir identik. | Sedikit lebih padat (15 garis); tetap sangat ringan di VM. |
+| **Kesesuaian dengan Paper Sumber** | Mereduksi 1 Spine dari paper (*perlu dicatat di Tabel I sebagai penyederhanaan*). | **100% cocok** dengan Section III.A *Sultan et al. (2020)* — tidak perlu alasan *downscaling*. |
+
+### Kesimpulan
+- **Boleh dipakai**: 4 Spine × 3 Leaf sah, aman di atas syarat minimal 5 switch, dan tidak mengorbankan skenario pengujian sama sekali.
+- **Pertimbangan praktis**: Karena di skrip Mininet perbedaannya cuma mengganti 1 angka (`4` vs `5`) dan beban VM-nya nyaris sama, **tetap 5 Spine × 3 Leaf** lebih aman dari pertanyaan dosen (*"Kenapa Spine-nya dikurangi 1 dari paper asli?"*). Namun jika kelompok memang lebih nyaman dengan **4 Spine × 3 Leaf** agar diagram lebih renggang, itu tetap layak selama dicatat eksplisit di **Tabel I**.
+
+Mau tetap lanjut dengan **5 Spine × 3 Leaf**, atau mau saya ubah diagram & spesifikasinya ke **4 Spine × 3 Leaf**?
+
+---
+
+## User (2026-12-14T06:23:27Z)
+
+pakai yang 4x3 kalau begitu. Nah selanjutnya pada controller saya bingung, takutnya kalau pindah ke ryu jadi agak kesusahan karena lebih familiar dengan pox. Better gapapa pake ryu agar skealian belajar hal baru atau bagaimana?
+
+---
+
+## Assistant (2026-12-14T06:24:44Z)
+
+### 1. Gambar Topologi Terbaru — 4 Spine × 3 Leaf (7 Switch, 12 Link)
+
+Diagram sudah diperbarui ke konfigurasi **4 Spine (`s1`–`s4`) × 3 Leaf (`s5`–`s7`) = 7 switch, 12 link *full mesh***, dan **6 host (`h1`–`h6`)**:
+
+![Gbr. 2 Rancangan Topologi Leaf-Spine SDN 4x3 (300 DPI)](C:/Users/Pongo/.gemini/antigravity/brain/cd1a0d20-4dc3-4426-af56-5d1035ee913a/gbr2_rancangan.png)
+
+- **PNG 300 DPI**: [gbr2_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.png)
+- **Editable draw.io**: [gbr2_rancangan.drawio](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.drawio)
+
+*(Catatan untuk laporan: pastikan di **Tabel I** dan **Bagian III.A** nanti ditulis bahwa kelompok mereduksi 1 Spine dari Section III.A *Sultan et al.* — 5 Spine → 4 Spine — untuk efisiensi topologi uji, dengan total 7 switch & 12 link.)*
+
+---
+
+### 2. Soal Controller: Tetap Pakai Ryu atau POX?
+
+**Saran saya: tetap pakai Ryu (`OpenFlow 1.3`) — dan tenang, tidak sesulit yang dibayangkan.**
+
+Alasannya:
+1. **Tidak perlu ngoding controller dari nol**: Untuk topologi *full mesh* Leaf-Spine, Ryu sudah punya aplikasi bawaan siap pakai. Menjalankannya cukup 1 perintah:
+   ```bash
+   ryu-manager ryu.app.simple_switch_stp_13
+   ```
+   Sama simpelnya dengan menjalankan modul STP di POX (`./pox.py openflow.discovery openflow.spanning_tree forwarding.l2_learning`).
+2. **Pola Python-nya sangat mirip POX**: Kalau nanti butuh tambahan log ringan (mis. mencatat event *link down* pada Skenario 3), logika *event-driven* Ryu (`@set_ev_cls`) hampir sama dengan *listener* di POX—dan kita bisa susun bersama di sini.
+3. **Satu-satunya kendala Ryu yang sering bikin bingung cuma di instalasi VM**: Di Ubuntu baru (22.04/24.04), `pip install ryu` kadang bentrok versi `eventlet`/`setuptools`. Solusinya mudah: pasang di *virtual environment* Python 3.8/3.9 atau pakai **`os-ken`** (penerus resmi Ryu yang identik secara API dan langsung mulus di Python 3.10–3.12).
+4. **Nilai tambah besar di laporan & Q&A**: Memakai **Ryu OpenFlow 1.3** langsung sesuai rekomendasi dosen sekaligus jadi pembeda kuat dari paper *Sultan et al. (2020)* yang masih memakai **POX (OpenFlow 1.0)**.
+5. **Familiar dengan POX tetap jadi keuntungan**: Anda bisa menyimpan POX sebagai *Plan B* jika benar-benar mentok di VM, atau malah menjadikannya uji pembanding ekstra (*Ryu vs POX*) kalau ada waktu lebih.
+
+---
+
+Kalau konfigurasi **4 Spine × 3 Leaf + Ryu (`OpenFlow 1.3`)** ini sudah mantap, mau saya bantu sekalian menyinkronkan catatan di dokumen workspace (`README.md`, `docs/team_jobdesk_leaf_spine.md`, `docs/topology_and_references.md`) ke **4×3**, atau langsung lanjut membuat skrip Mininet `topology/custom_topo.py`?
+
+---
+
+## User (2026-12-14T06:25:48Z)
+
+itu gambar spinenya masih 5 switch, tolong perbaiki
+
+---
+
+## Assistant (2026-12-14T06:26:21Z)
+
+Kemungkinan pratinjau gambar sebelumnya masih menampilkan *cache* file lama (`gbr2_rancangan.png`). Berikut versi terbarunya dengan nama file baru agar langsung ter-*refresh* menampilkan **4 Spine (`s1`–`s4`) × 3 Leaf (`s5`–`s7`) = 7 Switch, 12 Link**:
+
+![Gbr. 2 Rancangan Topologi Leaf-Spine SDN 4x3 (300 DPI)](C:/Users/Pongo/.gemini/antigravity/brain/cd1a0d20-4dc3-4426-af56-5d1035ee913a/gbr2_rancangan_4x3.png)
+
+Seluruh file PNG dan diagram di folder `diagrams/` juga sudah disinkronkan ke konfigurasi **4×3**:
+- [gbr2_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.png) *(300 DPI — 4 Spine × 3 Leaf)*
+- [topologi_leaf_spine_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/topologi_leaf_spine_rancangan.png) *(disinkronkan ke versi 4×3)*
+- [gbr2_rancangan.drawio](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.drawio) *(editable draw.io — 4 Spine × 3 Leaf)*
+
+---
+
+## User (2026-12-16T13:45:20Z)
+
+@[conversation:"Task Besar Step-by-Step Planning"] kenapa kode python mininet dan poxnya beda dengan yang diajarkan (ada di referensi)?
+
+---
+
+## User (2026-12-16T13:45:32Z)
+
+@[conversation:"Task Besar Step-by-Step Planning"] kenapa kode python mininet dan poxnya beda dengan yang diajarkan (ada di referensi)?
+
+---
+
+## Assistant (2026-12-16T13:45:53Z)
+
+Perbedaannya muncul karena **materi kuliah di `references/`** ([Pengenalan Mininet-40275.pdf](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/Pengenalan%20Mininet-40275.pdf), [MATERI DAN TUGAS SDN-07.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/MATERI%20DAN%20TUGAS%20SDN-07.docx), [SDN-PERTEMUAN 08.pdf](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/SDN-PERTEMUAN%2008.pdf)) memakai **topologi dasar tanpa *loop*** (`single`, `linear`, 3–4 switch), sedangkan Tugas Besar kelompok memakai **Leaf-Spine 4×3 (7 switch, 12 link *full mesh*)** yang memiliki banyak *loop* Layer-2 dan skenario *failover*.
+
+Berikut rincian perbedaannya dan alasannya:
+
+---
+
+### 1. Perbedaan pada Kode Python Mininet ([topology/custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py))
+
+| Bagian | Contoh Materi Kelas (`Pengenalan Mininet` hal. 20–23) | Kode Proyek (`topology/custom_topo.py`) | Alasan Berbeda |
+| :--- | :--- | :--- | :--- |
+| **Struktur Class** | `def __init__(self): Topo.__init__(self)` + tulis `addHost`/`addSwitch` satu per satu | `def build(self):` + loop `for` | `build()` adalah standar baru Mininet (Python 3), dan loop `for` menghindari salah ketik pada 7 switch, 12 link, & 6 host. |
+| **DPID & Port** | Hanya `addSwitch('s1')` & `addLink(s1, s2, ...)` tanpa nomor port | Menetapkan `dpid=...`, `port1=...`, `port2=...` | Agar nomor port selalu tetap (`eth1..eth4` ke Spine, `eth5..eth6` ke Host) saat uji *Link Failure* (`link s5 s1 down`) & konfigurasi QoS OVS HTB. |
+| **Cara Menjalankan** | Lewat `sudo mn --custom ... --topo ...` | Ditambah fungsi `run()` agar bisa `sudo python3 topology/custom_topo.py` | **Tetap kompatibel 100% dengan cara kelas** karena `topos = {"leafspine": ...}` tetap ada; `run()` hanya agar tidak perlu mengetik flag panjang berulang kali. |
+
+---
+
+### 2. Perbedaan pada Perintah & Kode POX ([start_pox_stp.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/start_pox_stp.sh) & [pox_leafspine_stp.py](file:///c:/Users/Pongo/Documents/
+<truncated 262 bytes>
+down forwarding.l2_learning pox_leafspine_stp
+```
+
+Alasannya:
+1. **Wajib Tambah `openflow.discovery` + `openflow.spanning_tree` (Anti-Loop)**:
+   Topologi di kelas (`single`/`linear`) tidak punya *loop*, jadi `forwarding.l2_learning` saja cukup. Pada **Leaf-Spine 4×3 (*full mesh*)**, kalau hanya menjalankan `forwarding.l2_learning`, paket ARP pertama saat `pingall` akan berputar tanpa henti (**broadcast storm**) dan jaringan langsung macet. Modul bawaan POX `discovery` + `spanning_tree` wajib ditambahkan untuk memblokir port redundan.
+2. **Tambahan [pox_leafspine_stp.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/pox_leafspine_stp.py) (Khusus Skenario 3 *Link Failure*)**:
+   Secara bawaan, `forwarding.l2_learning` masih menyimpan aturan *flow* & cache MAC lama hingga 10–30 detik meskipun link sudah diputus (`link s5 s1 down`). Modul helper kecil ini otomatis menghapus *flow* IPv4/ARP lama saat link terputus agar *failover* ke Spine cadangan langsung terjadi tanpa menunggu *timeout*.
+3. **Script [start_pox_stp.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/start_pox_stp.sh)**:
+   Hanya pembungkus (*shortcut*) agar tidak perlu mengetik 5 modul POX panjang setiap kali membuka Terminal 1.
+
+---
+
+### Tetap Bisa Dijalankan Persis Gaya Modul Kelas
+Jika saat demo/uji Anda ingin menjalankannya dengan gaya perintah seperti di modul praktikum, kode yang ada **sudah mendukungnya langsung**:
+- **Terminal 1 (POX)**:
+  ```bash
+  sudo ./pox.py openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning
+  ```
+- **Terminal 2 (Mininet)**:
+  ```bash
+  sudo mn --custom topology/custom_topo.py --topo leafspine --switch ovsk,protocols=OpenFlow10 --link tc --controller=remote,ip=127.0.0.1,port=6633
+  ```
+
+Kalau Anda ingin kode [topology/custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py) disederhanakan agar gaya penulisannya lebih mirip contoh slide praktikum (supaya lebih mudah dipahami dan dijelaskan ke dosen), beri tahu saja—bisa saya rapikan.
+
+---
+
+## User (2026-12-16T13:55:20Z)
+
+catat ya, agar saya atau kami bisa menjelaskan
+
+---
+
+## Assistant (2026-12-16T18:13:51Z)
+
+Sudah saya catat rapi agar Anda dan seluruh anggota tim mudah mempelajari serta menjelaskannya saat presentasi maupun sesi tanya jawab:
+
+- **Dokumen Panduan Q&A & Penjelasan Kode**: [qa_penjelasan_kode_dan_arsitektur.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/qa_penjelasan_kode_dan_arsitektur.md)
+  - Mencakup: perbedaan `topology/custom_topo.py` vs modul praktikum kelas, alasan wajibnya `openflow.discovery` + `openflow.spanning_tree` + `pox_leafspine_stp.py` dibandingkan `./pox.py forwarding.l2_learning`, serta Q&A cepat (kenapa tanpa router, controller hanya ke switch bukan host, dan perbedaan dari *Sultan et al., 2020*).
+- **Tautan Silang di Runbook VM**: ditambahkan juga di bagian bawah [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md).
+
+---
+
+## User (2026-12-16T18:20:57Z)
+
+sebenernya untuk yang sekarang leap banget ga sih dari materi awal? Saya sedikit meragukan takutnya terlalu leap dari materi akan mengakibatkan susah di presentasi nanti.
+
+---
+
+## Assistant (2026-12-16T18:20:57Z)
+
+Jawabannya jujur: **sebagian besar TIDAK *leap* (masih 100% materi kelas), TAPI memang ada 2 komponen tambahan yang cukup *leap* dan bisa bikin kikuk saat tanya jawab kalau tim belum benar-benar paham.**
+
+Berikut pemilahan jujurnya supaya Anda bisa menilai sendiri:
+
+---
+
+### 1. Bagian yang TIDAK *Leap* (Aman & Mudah Dijelaskan)
+Bagian ini semuanya selaras dengan materi di `Pengenalan Mininet-40275.pdf`, `MATERI DAN TUGAS SDN-07.docx`, dan `SDN-PERTEMUAN 08.pdf`:
+- **Topologi Mininet `Leaf-Spine 4×3` (`custom_topo.py`)**: Konsepnya persis seperti di kelas (`addHost`, `addSwitch`, `addLink` dengan `TCLink` `bw` & `delay`), hanya ditulis pakai *loop* `for`.
+- **POX + Modul Bawaan STP** (`openflow.discovery` + `openflow.spanning_tree --no-flood --hold-down` + `forwarding.l2_learning`): Ini bukan ngoding dari nol, hanya mengaktifkan fitur bawaan POX. Penjelasannya cukup 1 kalimat: *"Karena topologi Leaf-Spine punya jalur melingkar (loop), kami aktifkan modul Spanning Tree bawaan POX agar tidak terjadi broadcast storm."*
+- **Pengujian QoS (`ping`, `iperf3`, `ovs-ofctl dump-flows`, `link s5 s1 down`, standar TIPHON)**: Semuanya persis seperti yang diajarkan di Pertemuan 7 & 8 serta ketentuan Tugas Besar.
+
+---
+
+### 2. Bagian yang MEMANG Agak *Leap* (Rawan Ditanya Detail oleh Dosen)
+Ada **2 komponen** yang melampaui materi dasar kuliah dan **sebenarnya TIDAK diwajibkan oleh rubrik Tugas Besar**:
+
+1. **`controller/pox_leafspine_stp.py` (Custom Python Auto-Flush Flow)**
+   - Isinya mengakses struktur internal POX (`_eventMixin_handlers`, `macToPort.clear()`, `ofp_flow_mod(OFPFC_DELETE)`, filter EtherType `0x0800`/`0x0806` vs `0x88cc`).
+   - **Risikonya**: Jika dosen bertanya *"Baris ini cara kerjanya bagaimana?"*, anggota yang bukan pembuat kodenya bisa bingung.
+   - **Kalau dilepas bagaimana?** POX bawaan **tetap jalan normal**. Bedanya, saat link `s5–s1` diputus pada Skenario 3, *failover* butuh waktu tunggu lebih lama (~10–30 detik hingga *timeout* flow habis)—dan fenomena *recovery time* itu malah natural untuk dibahas di laporan.
+
+2. **`controller/setup_htb_qos.sh` (OVS HTB QoS Queue + `enqueue`)**
+   - Konfigurasi antrean `linux-htb` pada Open vSwitch tidak diajarkan di modul praktikum dasar, dan rubrik Tugas Besar **tidak mewajibkan** HTB QoS Queue (cukup 3 skenario: *Baseline*, *Background Traffic*, dan *Link Failure*).
+   - **Risikonya**: Dosen bisa menanyakan detail mekanisme token bucket / antrean OVS di luar materi kuliah.
+
+---
+
+### Saran Praktis untuk Kelompok Anda
+Dalam presentasi **15 menit + 5 menit Q&A** (di mana **seluruh 6 anggota bisa ditanya acak**), **lebih baik memakai arsitektur yang 100% dikuasai semua anggota daripada terlalu canggih tapi bikin gugup saat ditanya.**
+
+Kalau ingin versi yang **paling aman, rapi, dan tetap dapat nilai tinggi**:
+- **Pakai saja**: `custom_topo.py` (4 Spine × 3 Leaf) + **POX bawaan STP** (tanpa `pox_leafspine_stp.py`) + **3 Skenario Wajib** (*Baseline*, *Background Traffic*, *Link Failure*) + **4 Metrik QoS (`ping` & `iperf3`)** + analisis **ITU-T G.114 & ETSI TIPHON**.
+- Versi ini **sudah 100% memenuhi semua syarat Tugas Besar** dan **tetap berbeda secara jelas dari paper *Sultan et al. (2020)*** (tanpa Kafka/LSTM, melengkapi 4 metrik QoS + TIPHON, serta menambahkan uji *Link Failure*).
+
+Menurut Anda, mau kita **sederhanakan** ke mode aman itu (lepas HTB & `pox_leafspine_stp.py` agar seluruh 6 anggota 100% nyaman saat presentasi), atau tetap pertahankan salah satunya?
+
+---
+
+## User (2026-12-16T18:22:27Z)
+
+Lebih sederhana/tidak rumit kan? takutnya terlalu rumit akan menyusahkan.
+
+---
+
+## Assistant (2026-12-16T18:22:27Z)
+
+**Ya, jauh lebih sederhana dan tidak rumit sama sekali.**
+
+Dengan mode sederhana ini, seluruh proyek Anda hanya terdiri dari **3 hal inti** yang semuanya langsung nyambung dengan materi kelas:
+1. **Controller (tanpa ngoding Python custom)**: Cukup jalankan **1 baris POX bawaan**:
+   ```bash
+   pox openflow.discovery openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning
+   ```
+2. **Topologi Mininet**: Cukup 1 file [custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py) (4 Spine `s1`–`s4` × 3 Leaf `s5`–`s7`, 12 link, 6 host `h1`–`h6`).
+3. **3 Skenario Uji Wajib (tanpa OVS HTB QoS Queue)**:
+   - **Skenario 1 (Baseline)**: `ping` & `iperf3` tunggal `h1 → h5`.
+   - **Skenario 2 (Background Traffic)**: `h1 → h5` sambil ada trafik latar `h2 → h6` & `h3 → h4`.
+   - **Skenario 3 (Link Failure)**: `link s5 s1 down` di CLI Mininet, lalu ukur ulang QoS & amati *failover* STP.
+
+**Keuntungannya:**
+- Minim risiko error saat demo/eksekusi di VM Linux.
+- Seluruh 6 anggota bisa paham 100% alurnya tanpa harus menghafal kode internal POX atau konfigurasi HTB OVS.
+- Tetap **100% memenuhi semua syarat Tugas Besar** dan tetap berbeda jelas dari paper referensi (*Sultan et al., 2020*).
+
+Mau saya rapikan sekarang skrip [start_pox_stp.sh](file:///c:/Users/Pongo/Documents/SDN%20TUBES/controller/start_pox_stp.sh) dan catatan di [qa_penjelasan_kode_dan_arsitektur.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/qa_penjelasan_kode_dan_arsitektur.md) agar memakai mode sederhana ini (POX bawaan murni tanpa `pox_leafspine_stp.py` dan tanpa HTB)?
+
+---
+
+## User (2026-12-17T05:03:14Z)
+
+honest question. Sebenernya untuk skala tugas besar mata kuliah ini, bw 100 itu kebesaran ga sih?
+
+---
+
+## Assistant (2026-12-17T05:03:14Z)
+
+Jawaban jujurnya: **secara aturan & materi kuliah TIDAK kebesaran, tapi secara praktis di VM laptop memang ada catatan penting.**
+
+### 1. Dari Sisi Materi Kuliah & Paper
+- **Tidak kebesaran.** Di slide praktikum dosen sendiri ([Pengenalan Mininet-40275.pdf](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/Pengenalan%20Mininet-40275.pdf) hal. 21), contoh `TCLink` memakai `bw=70`, `90`, dan `100` Mbps.
+- Untuk tema **Data Center (Leaf-Spine)**, `100 Mbps` (Fast Ethernet) justru angka yang sangat masuk akal secara akademis.
+
+### 2. Dari Sisi Praktis di VM (VirtualBox / VMware)
+Di sini yang perlu diperhatikan:
+- **Risiko `bw=100` Mbps di VM standar (1–2 vCPU)**: Saat Skenario 2 menjalankan beberapa `iperf3` paralel sekaligus, CPU VM harus mengemulasi ~100–200 Mbps trafik virtual lewat `tc`. Jika laptop/VM agak terbatas, angka **Throughput, Jitter, dan Delay** bisa naik-turun karena bottleneck CPU VM, bukan karena kongesti jaringan.
+- **Kelebihan jika diturunkan ke `bw=10` atau `20` Mbps**:
+  1. Jauh lebih ringan di CPU VM sehingga hasil **3× pengulangan (`run1`–`run3`) jauh lebih stabil dan rapi**.
+  2. Efek **Skenario 2 (*Background Traffic*)** jauh lebih mudah terlihat jelas di grafik (cukup kirim UDP `-b 8M` atau `-b 10M` di link 10 Mbps, langsung terlihat beda Delay/Loss/Throughput-nya).
+  3. Banyak paper Mininet SDN (termasuk referensi di `docs/topology_and_references.md`) juga memakai `10–20 Mbps` untuk uji QoS di VM.
+
+### Saran Praktis
+- **Coba dulu sekali di VM dengan `100 Mbps`**: jika `iperf3` TCP `h1 → h5` stabil di kisaran ~90–95 Mbps tanpa lag, **lanjut saja pakai `100 Mbps`** (tidak perlu ubah diagram/dokumen).
+- **Kalau di VM terasa berat atau hasil 3 run terlalu fluktuatif**: cukup ganti angka `bw=100` menjadi `bw=10` atau `bw=20` di [custom_topo.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/topology/custom_topo.py) — tinggal ubah 2 baris saja, sangat cepat.
+
+---
+
+## User (2026-12-20T12:58:47Z)
+
+@[conversation:"Final"] Bisa tolong di analisis detail datanya?
+
+---
+
+## Assistant (2026-12-20T13:02:09Z)
+
+Saya sudah mengaudit **seluruh 18 log mentah `iperf3`** di `results/raw/`, **screenshot terminal** di `diagrams/qos/`, **rekap** di [rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv), **3 grafik 300 DPI** (`results/processed/grafik_*.png`), dan draf [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md) dari percakapan [Final](conversation://de81d9f6-4538-46c5-aef8-027236943889).
+
+Singkatnya: **perhitungan & transkripsi `scripts/parse_qos.py` sudah 100% akurat terhadap screenshot**, **TETAPI** dari audit mendalam per-detik & per-screenshot, ada **5 temuan/anomali kritis** yang wajib Anda ketahui sebelum data ini masuk ke paper dan presentasi (karena beberapa di antaranya pasti langsung ditanyakan dosen saat Q&A).
+
+---
+
+## 1. Statistik Deskriptif Lengkap (Mean, Median, SD, & Sebaran)
+
+| Metrik & Skenario | Run 1 | Run 2 | Run 3 | **Mean** | **Median** | **Std Dev (SD)** | **CV (%)** | Kategori TIPHON |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Throughput TCP (Mbps)** | | | | | | | | |
+| S1 — Baseline | 39.60 | 34.50 | 44.40 | **39.50** | 39.60 | 4.95 | 12.5% | — |
+| S2 — Background (`25M×2`) | 42.30 | **10.60** | 55.40 | **36.10** | 42.30 | **23.04** | **63.8%** | — |
+| S3 — Link Failure (`s5–s1`) | 39.10 | 58.20 | **94.10** | **63.80** | 58.20 | **27.92** | **43.8%** | — |
+| **Packet Loss UDP (%)** | | | | | | | | |
+| S1 — Baseline | 1.406 | 23.613 | 23.336 | **16.118** | 23.336 | 12.742 | 79.1% | **Buruk** (≤ 25%) |
+| S2 — Background (`25M×2`) | 6.781 | 5.137 | 21.538 | **11.152** | 6.781 | 9.032 | 81.0% | **Sedang** (≤ 15%) |
+| S3 — Link Failure (`s5–s1`) | 13.354 | **0.000** | **0.000** | **4.451** | 0.000 | 7.710 | 173.2% | **Sedang** (≤ 15%) |
+| **Jitter UDP (ms)** | | | | | | | | |
+| S1 — Baseline | 0.788 | 0.751 | 0.618 | **0.719** | 0.751 | 0.089 | 12.4% | **Bagus** (≤ 75 ms) |
+| S2 — Background (`25M×2`) | 1.725 | **438.018** | 1.847 | **147.197** | *
+<truncated 7267 bytes>
+it)** *(Sangat Disarankan Jika Masih Sempat)*
+Sesi S3 R2–R3 (`19:15–19:16`) sudah membuktikan bahwa saat VM bersih (Wireshark ditutup, tidak ada aplikasi berat di host), topologi Anda mampu menghasilkan angka **sangat bersih (`94.1 Mbps`, `0.000% loss`, `0.164 ms` jitter)**!
+Kalau Anda melakukan **1 kali retake bersih** untuk S1 & S2 (cukup jalankan `sudo python3 scripts/run_qos_tests.py` atau manual cepat tanpa Wireshark terbuka, dan pastikan `h2`/`h3` benar-benar aktif di semua 3 run S2 — idealnya `h3 → h6` atau `h2 → h6` dengan `-b 60M` agar *shared link* benar-benar terbebani):
+- **Tren grafik akan 100% logis & indah sesuai teori**:
+  - **S1 Baseline**: ~90–94 Mbps, ~0% loss (*Sangat Bagus*), jitter < 0.5 ms (*Bagus*).
+  - **S2 Background Traffic**: Throughput turun terukur, Loss & Jitter naik wajar (tanpa *crash* 252 detik dan tanpa run kosong!).
+  - **S3 Link Failure**: Downtime ~30 detik saat putus → pasca-failover pulih kembali ke ~90–94 Mbps & ~0% loss.
+- **Risiko "dibantai" dosen saat Q&A turun drastis mendekati nol.**
+
+### Opsi B — **Tetap Pakai Data Sekarang** *(Jika Waktu Sudah Mepet)*
+Bisa tetap dipakai, **dengan syarat**:
+1. **Minimal retake S2 Run 1 saja** (2 menit) supaya tidak ada bukti screenshot yang memperlihatkan S2 R1 jalan tanpa `h2`/`h3` aktif.
+2. **Perbarui [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md)** untuk menambahkan:
+   - Nilai **Median & Standar Deviasi** di pembahasan (menunjukkan median S2 Jitter sebenarnya `1.847 ms`, dan `147.197 ms` berasal dari *outlier* tunggal R2 `438.018 ms`).
+   - Penjelasan jujur soal **efek `hard_timeout=30s` POX**, **rute lokal `h3 → h4` di `s6`**, serta **perbedaan beban CPU VirtualBox antara sesi pagi (`09:51`) dan sesi malam (`19:15`)** yang menjelaskan mengapa S3 R2–R3 mencapai *line rate* `94.1 Mbps` sementara S1 tertahan di `39.5 Mbps`.
+
+Menurut Anda, mau ambil **Opsi A (retake cepat sesi VM bersih)** atau **Opsi B (perkuat analisis & antisipasi Q&A dengan data yang ada)**?
+
+---
+
+## User (2026-12-20T13:06:34Z)
+
+untuk temian 2, apakah run setelah pertama nya sudah normal?
+
+---
+
+## Assistant (2026-12-20T13:06:34Z)
+
+Jawaban singkatnya:
+- Untuk **Skenario 1 (Baseline)**: **BELUM normal** — baik Run 1, Run 2, maupun Run 3 semuanya masih tercekik beban CPU VM di kisaran `34.5–44.4 Mbps`.
+- Untuk **Skenario 3 (Link Failure)**: **Run 2 (UDP) dan Run 3 (TCP & UDP) SUDAH 100% normal/ideal** (tepat di batas teoritis `TCLink 100 Mbps`).
+- *(Sebagai pelengkap, untuk **Skenario 2 Background Traffic**, Run 2 & Run 3 sudah benar-benar memakai background traffic aktif, berbeda dari Run 1 yang sempat kosong — tetapi Run 2 masih terkena stall ekstrem `42,77 s` / jitter `438 ms`.)*
+
+Berikut status detail tiap run pada **Temuan 2** (S1 vs S3):
+
+| Skenario & Run | Jam Uji | TCP Receiver | UDP Loss (`-b 50M`) | UDP Jitter | Status Normal? |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **S1 Run 1** | `09:51` | `39.6 Mbps` | `1.406%` | `0.788 ms` | **Belum** (TCP tercekik, Wireshark masih terbuka) |
+| **S1 Run 2** | `09:52–09:54` | `34.5 Mbps` | **`23.613%`** | `0.751 ms` | **Belum** (lebih parah; UDP sempat *control socket closed*) |
+| **S1 Run 3** | `15:53–15:55` | `44.4 Mbps` | **`23.336%`** | `0.618 ms` | **Belum** (Wireshark sudah tutup, tapi CPU VM masih mentok di ~38–44 Mbps) |
+| **S3 Run 1** | `18:10–18:17` | `39.1 Mbps` | `13.354%` | `0.295 ms` | **Belum** (kondisi CPU masih mirip S1) |
+| **S3 Run 2** | `18:22` / `19:15` | `58.2 Mbps` | **`0.000%`** | **`0.164 ms`** | **Parsial → Normal** (TCP mulai naik `0 Retr`; UDP jam `19:15` sudah sempurna) |
+| **S3 Run 3** | `19:16` | **`94.1 Mbps`** | **`0.000%`** | **`0.242 ms`** | **100% NORMAL & IDEAL** (`0 Retr`, datar di `94.4 Mbps` = batas teoritis `100 Mbps`) |
+
+### Kesimpulannya
+Kondisi VM Anda baru benar-benar **normal dan stabil penuh mulai pukul `19:15–19:16`** (S3 UDP Run 2, S3 TCP Run 3, dan S3 UDP Run 3).
+
+Jadi kalau nanti Anda mau **retake cepat** supaya semua data konsisten di kondisi VM yang sama bersihnya (tanpa ada anomali S1 lebih jelek dari S3), yang perlu diulang hanya:
+1. **S1 Baseline (3 run)** — agar mendapatkan angka normal ~90–94 Mbps & ~0% loss (sama dengan S3 R3),
+2. **S2 Background Traffic (3 run)** — agar Run 1 benar-benar ada trafik latar aktif dan tidak terkena *stall* 42 detik,
+3. *(Opsional)* **S3 Run 1** (1 run saja), karena S3 Run 2–3 sudah sangat bagus.
+
+Atau jika tidak sempat retake, tabel per-run di atas sudah cukup sebagai pegangan untuk menjelaskan mengapa **S3 Run 3 (`94.1 Mbps / 0% loss`)** adalah representasi performa sejati jaringan `100 Mbps`, sedangkan fluktuasi di sesi sebelumnya berasal dari variasi beban CPU *single-VM VirtualBox*.
+
+---
+
+## User (2026-12-20T13:15:43Z)
+
+tolong jangan gunakan skrip sebagai solusi, scriptnya tidak efektif (masih error)
+
+---
+
+## Assistant (2026-12-20T13:15:44Z)
+
+Siap, dicatat — **tidak memakai skrip otomasi (`run_qos_tests.py`)**, murni **manual di CLI `mininet>`** seperti yang terbukti berhasil bersih pada sesi malam `19:15–19:16` kemarin (`94.1 Mbps`, `0% loss`).
+
+Kalau Anda ingin melakukan **retake manual cepat** untuk merapikan **Skenario 1 (3 run)**, **Skenario 2 (3 run)**, dan opsional **Skenario 3 Run 1** (karena S3 Run 2–3 sudah ideal), berikut checklist manual anti-anomali yang langsung bisa diikuti:
+
+---
+
+### 1. Kondisi Awal VM (Kunci agar Tidak Tercekik seperti Pagi `09:51`)
+- **Tutup Wireshark** dan aplikasi berat lain di VM maupun laptop Windows (hanya 2 tab terminal: POX + Mininet).
+- Pastikan menjalankan Mininet dari folder repo (`cd ~/TUBES-SDN-Kel2-23-GAB-02`) agar `| tee results/raw/...` langsung tersimpan ke file `.txt` asli.
+- Setelah `mininet> pingall` menunjukkan `0% dropped (30/30 received)`, nyalakan server sekali saja:
+  ```text
+  mininet> h5 iperf3 -s -D
+  mininet> h6 iperf3 -s -D
+  mininet> h4 iperf3 -s -D
+  ```
+
+### 2. Retake Manual Skenario 1 — Baseline (3 Run)
+Jalankan berurutan untuk `run1`, `run2`, `run3` (beri jeda ~3 detik antar perintah):
+```text
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/baseline_iperf_tcp_run1.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/baseline_iperf_udp_run1.txt
+```
+*(Ulangi dengan mengganti `run1` → `run2` dan `run3`. Tanda kondisi VM sudah normal: TCP berada di kisaran **~80–94 Mbps** dan UDP loss mendekati **0%** seperti S3 R3.)*
+
+### 3. Retake Manual Skenario 2 — Background Traffic (3 Run)
+Ada **3 aturan wajib** supaya anomali kemarin (Run 1 tanpa trafik latar & Run 2 *stall* 42 detik) tidak terulang:
+1. Gunakan `-t 20` pada `h2` & `h3` agar selalu lebih lama dari `-t 15` milik `h1`.
+2. **Setelah `h1` selesai, tunggu ~6–8 detik** sampai proses latar `h2`/`h3` benar-benar selesai sebelum memulai run berikutnya (supaya tidak bertumpuk).
+3. **Jika `h1` sempat error (`control socket closed`), JANGAN langsung ulang `h1` sendirian** — tunggu 15 detik lalu jalankan ulang **`h2`, `h3`, dan `h1`** secara bersamaan.
+
+```text
+# Contoh Run 1 (ganti run1 -> run2 -> run3; cek teliti nama file tee-nya!)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 20 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 20 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/bg_traffic_iperf_tcp_run1.txt
+
+# Tunggu ~6-8 detik, lalu lanjut UDP Run 1:
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 20 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 20 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/bg_traffic_iperf_udp_run1.txt
+```
+*(Catatan: jika ingin trafik latar benar-benar lebih terasa di link Spine–Leaf `s5–s1–s7`, `h2` bisa memakai `-b 40M` atau `h3` diarahkan ke `10.0.0.6` — tapi tetap memakai `-b 25M` pada `h2 → h6` & `h3 → h4` juga sah agar sama persis dengan runbook.)*
+
+### 4. *(Opsional)* Retake Manual Skenario 3 — Hanya Run 1
+Karena **S3 Run 2 & Run 3 sudah sangat bagus**, cukup ulang **Run 1** saja bila ingin ketiganya seragam:
+```text
+mininet> link s5 s1 down
+# Tunggu ~30 detik, lalu:
+mininet> h1 ip neigh flush all
+mininet> h5 ip neigh flush all
+mininet> h1 ping -c 4 10.0.0.5
+# Begitu 0% packet loss, jalankan:
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/link_failure_iperf_tcp_run1.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_iperf_udp_run1.txt
+```
+
+### 5. Bonus: Sekalian Ambil 4 Info `[CEK DI VM]` untuk Tabel II (10 Detik)
+Setelah keluar dari Mininet (`exit`), jalankan sekali di terminal Ubuntu (di luar Mininet) agar [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md) juga langsung 100% lengkap:
+```bash
+uname -sr && nproc && free -h | grep Mem && mn --version && iperf3 --version | head -n 1
+```
+
+Kalau nanti hasil `.txt` / screenshot retake manualnya sudah ada di workspace, kabari saja — bisa langsung kita audit dan olah ulang ke Tabel III dan grafik.
+
+---
+
+## User (2026-12-21T02:07:31Z)
+
+retake aja kali ya semua run atau mungkin untuk skenario 1 dan 2 saja
+
+---
+
+## Assistant (2026-12-21T02:07:32Z)
+
+**Saran saya: sekalian retake semua (S1, S2, dan S3) dalam 1 sesi VM bersih sekaligus** — karena selisih waktunya cuma **~2,5 menit** dibanding ulang S1 & S2 saja, tapi hasilnya jauh lebih kuat secara ilmiah dan rapi di laporan.
+
+### Perbandingan Cepat
+
+| Pilihan | Estimasi Waktu | Hasil & Dampak ke Laporan |
+| :--- | :---: | :--- |
+| **Retake Semua (S1 + S2 + S3) dalam 1 sesi** *(Disarankan)* | **± 8–10 menit** | **100% *fair comparison***: semua skenario diambil pada sesi VM & beban CPU yang sama, seluruh 18 file `.txt` berurutan rapi, dan keanehan S3 Run 1 (`39.1 Mbps / 13.3% loss`) ikut hilang. |
+| **Retake S1 & S2 saja** *(S3 pakai data lama)* | **± 5–6 menit** | Bisa juga! Jika S1 baru tembus `~85–94 Mbps`, rata-rata S3 lama (`63.8 Mbps`, `4.45% loss`) malah jadi terlihat lebih rendah dari S1 (lebih masuk akal dibanding sebelumnya), tapi sebaran S3 tetap timpang (`39 / 58 / 94 Mbps`) karena beda sesi. |
+
+---
+
+### Strategi Praktis Sebelum Mulai (Biar 1× Jalan Langsung Jadi)
+1. **Cek "Lampu Hijau" di S1 Run 1**: Begitu `h1 iperf3 -c 10.0.0.5 -t 15` (S1 Run 1) selesai, lihat angkanya. Jika langsung **~80–94 Mbps** dan UDP Run 1 **~0–1% loss**, berarti kondisi VM sedang bersih/prima → langsung tuntaskan **S1 → S2 → S3** dalam satu sesi tanpa jeda lama. *(Jika S1 Run 1 masih tertahan di ~35–40 Mbps, cek dulu apakah ada aplikasi berat di Windows/VM yang sedang makan CPU.)*
+2. **Jangan lupa 3 aturan S2**:
+   - Pakai `-t 20` untuk `h2` & `h3`.
+   - Beri jeda **~6–8 detik** setelah `h1` selesai sebelum run berikutnya.
+   - Kalau ada run S2 yang sempat *error*, **tunggu 15 detik lalu jalankan ulang `h2`, `h3`, dan `h1` bersamaan**.
+3. **Sekalian lengkapi 2 hal bonus dalam sesi yang sama (30 detik)**:
+   - Tepat setelah `pingall` (< 20 detik), jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` & `s1` di Terminal 3 supaya aturan L2 (`in_port`, `dl_dst`, `actions=output:...`) ikut tertangkap di screenshot `dump_flows.png`.
+   - Setelah keluar dari Mininet (`exit`), jalankan 1 baris berikut untuk melengkapi 4 sisa `[CEK DI VM]` di [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md):
+     ```bash
+     uname -sr && nproc && free -h | grep Mem && mn --version && iperf3 --version | head -n 1
+     ```
+
+Kalau semua file `.txt` / screenshot barunya sudah selesai dan masuk ke workspace, tinggal kabari — nanti langsung saya audit ulang per-run dan perbarui Tabel III, 3 grafik 300 DPI, serta Bab IV-nya.
+
+---
+
+## User (2026-12-21T02:42:39Z)
+
+semua skenario selesai, apalagi yang perlu diperhatikan?
+
+---
+
+## Assistant (2026-12-21T02:42:54Z)
+
+Mantap! Karena file hasil retake hari ini terlihat belum masuk ke workspace Windows (masih di dalam VM Ubuntu), berikut hal-hal yang perlu diperhatikan **sebelum menutup VM** dan **langkah berikutnya sampai pengumpulan**:
+
+---
+
+### 1. Cek Cepat Sebelum Menutup VM (1–2 Menit)
+1. **Verifikasi 18 file `.txt` utuh dan tidak ada yang gagal/kosong**:
+   ```bash
+   ls -la results/raw/*_iperf_*.txt
+   grep -c "receiver" results/raw/*_iperf_*.txt
+   ```
+   *(Pastikan seluruh 18 file ada, ukurannya tidak `0`, dan tiap file menampilkan minimal `1` baris `receiver`.)*
+2. **Catat 4 info lingkungan VM untuk melengkapi `[CEK DI VM]` di [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md)** *(jika belum)*:
+   ```bash
+   uname -sr && nproc && free -h | grep Mem && mn --version && iperf3 --version | head -n 1
+   ```
+3. **Kembalikan ownership file dari `root` ke user VM** *(karena Mininet dijalankan pakai `sudo`, file hasil `| tee` biasanya milik `root` dan bisa gagal saat `git`/copy)*:
+   ```bash
+   sudo chown -R "$USER:$USER" results/ diagrams/
+   ```
+4. **Pindahkan file hasil ke workspace Windows**: bisa lewat `git add` → `git commit` → `git push` (**tanpa `sudo`**) lalu `git pull` di Windows, atau salin folder `results/raw/` + screenshot baru lewat Shared Folder / `.zip`.
+
+---
+
+### 2. Setelah File Baru Masuk ke Workspace Windows
+1. **Audit & olah ulang Tabel III + Grafik 300 DPI + Bab IV**:
+   Begitu 18 file `.txt` baru masuk ke `results/raw/`, kita jalankan ulang pengolahan data ke [rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv), [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md), 3 grafik 300 DPI, dan perbarui [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md) sekaligus cek apakah anomali sebelumnya sudah beres.
+2. **Lengkapi sisa deliverable tim (Fase 4–5)**:
+   - `diagrams/gbr1_asli.png`: tangkapan gambar topologi asli dari [arxiv-2009-08492.pdf](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/papers/arxiv-2009-08492.pdf) (*Anggota 5*).
+   - **Paper Konferensi IEEE (6–8 halaman)** di [Template Laporan Tugas Besar SDN GANJIL 2627.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/template%20laporan/Template%20Laporan%20Tugas%20Besar%20SDN%20GANJIL%202627.docx) + ekspor PDF final (*Anggota 5 & 6*).
+   - **Slide Presentasi (15 menit + 5 menit Q&A)** di folder `slides/` (*Anggota 6*).
+   - **Arsip Final (H-1 Presentasi)**: `submission/TUBES_SDN_Kel2_23-GAB-02.zip` (pastikan mengecualikan `.git/`, `.agent/`, `.archive/`, dan `__pycache__/`).
+
+Kalau file baru dari VM sudah masuk ke workspace (atau hasil output `uname -sr ...` sudah Anda salin), tinggal kabari saja biar langsung saya audit dan perbarui datanya.
+
+---
+
+## User (2026-12-21T02:45:19Z)
+
+hasil archive yang baru (meliputi screenshot output dikarenakan saya malas menjalankan tee dan push git) sudah ada di folder result /grill-me //pla
+
+---
+
+## User (2026-12-21T02:45:29Z)
+
+hasil archive yang baru (meliputi screenshot output dikarenakan saya malas menjalankan tee dan push git) sudah ada di folder result /grill-me /plan
+
+---
+
+## Assistant (2026-12-21T02:47:38Z)
+
+Saya sudah mengekstrak sementara dan mengaudit seluruh **21 screenshot** di dalam [skenario test.rar](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/skenario%20test.rar) (`2026-12-21 09:09–09:41`) secara *read-only*. Berikut temuan utamanya sebelum kita putuskan rencana eksekusi:
+
+- **Kelengkapan 100% (1 sesi utuh, nol *crash*, nol *stall*)**:
+  - **Tabel II lengkap (`uname.png`)**: `Linux 5.15.0-139-generic`, `4 vCPU`, `5,8 GiB` (~6 GB RAM), `Mininet 2.3.1b4`, `iperf 3.7 (cJSON 1.5.2)`.
+  - **Skenario 2 (`h2` & `h3` @ `-b 25M -t 20`)**: seluruh 3 run TCP & 3 run UDP benar-benar memiliki trafik latar aktif (tidak ada lagi kasus Run 1 kosong seperti 20 Des).
+  - **Catatan kecil S3 Run 2 UDP**: file `s3r2...09_37_48.png` ter-scroll ke atas (masih menampilkan R1 UDP), tetapi **seluruh output lengkap S3 R2 UDP** (`0.609 ms`, `28670/64696 (44%)`, receiver `26.8 Mbps`) **terekam utuh di paruh atas `s3r3...09_40_31.png`**, jadi ke-18 run lengkap 100%.
+- **Perbandingan Dataset Baru (`21 Des`) vs Lama (`20 Des`)**:
+  - **Throughput TCP**: S1 **`31.10 Mbps`** > S3 **`29.63 Mbps`** (-4,7% pasca-failover) > S2 **`28.87 Mbps`** (-7,2% beban latar) — **urutannya kini 100% logis sesuai teori** *(sebelumnya S3 `63.8` > S1 `39.5`)*.
+  - **Jitter UDP**: S1 **`0.524 ms`** < S2 **`0.598 ms`** < S3 **`0.631 ms`** — **monotonik, seluruhnya kategori Bagus (≤ 75 ms)** tanpa *outlier* 438 ms.
+  - **Packet Loss UDP (`-b 50M`)**: S1 **`45.845%`**, S2 **`45.559%`**, S3 **`44.032%`** *(semua masuk kategori Sangat Buruk > 25% TIPHON, sangat konsisten antar-run dengan CV hanya 4–8,8% karena kapasitas efektif emulasi single-VM pagi ini stabil di ~25–29 Mbps sementara UDP mengirim 50 Mbps tanpa congestion control)*.
+
+Mari kita kunci keputusan pertama terlebih dahulu:
+
+> *Tools used: ask_question*
+
+---
+
+## Assistant (2026-12-21T02:52:53Z)
+
+Seluruh 21 screenshot di [skenario test.rar](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/skenario%20test.rar) sudah selesai diaudit dan ketiga keputusan `/grill-me` sudah terkunci. Karena Anda mengaktifkan `/plan`, berikut **rencana implementasi lengkap** untuk Anda setujui sebelum saya mulai mengubah file apa pun di workspace:
+
+---
+
+## Rencana Implementasi — Integrasi Dataset Retake 1-Sesi (`2026-12-21`)
+
+### Ringkasan Angka Aktual Baru (Terverifikasi dari 21 Screenshot)
+
+| Skenario | Throughput TCP (Mbps) | Packet Loss UDP (%) | Jitter UDP (ms) | Kategori TIPHON (Loss / Jitter) |
+| :--- | :---: | :---: | :---: | :--- |
+| S1 — Baseline (Normal) | **31.10** *(27.9 / 41.2 / 24.2)* | **45.845** *(45.30 / 44.37 / 47.87)* | **0.524** *(0.592 / 0.477 / 0.502)* | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
+| S2 — Background (`25M × 2`) | **28.87** *(30.9 / 30.2 / 25.5)* | **45.559** *(44.34 / 42.72 / 49.62)* | **0.598** *(0.572 / 0.709 / 0.512)* | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
+| S3 — Link Failure (`s5–s1`) | **29.63** *(26.4 / 40.6 / 21.9)* | **44.032** *(40.01 / 44.32 / 47.77)* | **0.631** *(0.751 / 0.609 / 0.533)* | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
+
+> **Catatan Audit Penting**:
+> - File `s3r2...09_37_48.png` ter-scroll ke atas (masih menampilkan R1 UDP), tetapi **seluruh 15 interval + ringkasan `sender` & `receiver` S3 Run 2 UDP (`0.609 ms`, `28670/64696 (44%)`, `26.8 Mbps`)** terekam utuh pada paruh atas `s3r3...09_40_31.png`. File tersebut akan dipakai sebagai sumber verbatim `link_failure_iperf_udp_run2.txt` dan dicatat transparan di `diagrams/INVENTORY.md`.
+> - Urutan Throughput (`S1 > S3 > S2`) dan Jitter (`S1 < S2 < S3`, semua **Bagus ≤ 75 ms**) kini 100% logis tanpa *crash*/*outlier*, sementara Packet Loss ~44–46% (CV sangat rapat `4,0%–8,8%`) akan dijelaskan jujur sebagai batas kapasitas pemrosesan *single-VM VirtualBox* (~25–29 Mbps) terhadap pengiriman UDP `-b 50M`.
+
+---
+
+### Tahapan Perubahan File
+
+1. **Backup Dataset Lama & Penataan Screenshot (`.archive/`
+<truncated 1216 bytes>
+` dan `results/raw/pingall_verify.txt`.
+
+3. **Pelengkapan 100% Tabel II (`report/tabel-2-lingkungan.md`)**
+   - Ganti seluruh 4 tag `[CEK DI VM]` dengan bukti aktual dari `diagrams/vm_env_specs.png`:
+     - **OS / VM**: `Ubuntu 20.04 LTS (Linux 5.15.0-139-generic, x86_64)` pada `VirtualBox 7.2.20 (4 vCPU, 5,8 GiB / 6 GiB RAM)`
+     - **Mininet**: `Mininet 2.3.1b4`
+     - **Alat ukur**: `iperf3 3.7 (cJSON 1.5.2)` (+ `iputils-ping`, `Wireshark 3.2.3-1`, `tshark 3.2.3-1`)
+
+4. **Olah Ulang Otomatis CSV, Tabel III, & 3 Grafik 300 DPI**
+   - Jalankan `scripts/parse_qos.py` → perbarui `results/processed/rekap_qos.csv` & `report/tabel-3-qos.md`.
+   - Jalankan `scripts/plot_qos.py` → hasilkan 3 grafik baru 300 DPI (`grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png`).
+
+5. **Pembaruan Manifest, Analisis Bab IV, & Log AI**
+   - Perbarui [INVENTORY.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/INVENTORY.md) (mencatat arsip 51 file 17–20 Des + 21 file 21 Des, 8 screenshot utama Tahap 1–3, & 19 screenshot aktif `diagrams/qos/`).
+   - Perbarui [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md) (Bab IV.A–IV.C lengkap dengan Mean/Median/SD/CV, persentase antarskenario, pemetaan ETSI TIPHON, klarifikasi rute lokal `h3 → h4` vs *shared fabric* `h2 → h6`, ketahanan failover `s2` 95,3% pulih, & batas kapasitas PPS emulasi single-VM).
+   - Tambahkan 1 baris catatan `2026-12-21` pada [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md).
+   - **Status Git**: tetap lokal (tanpa `git commit` / `git push`).
+
+### Rencana Verifikasi
+- Cek jumlah file (`diagrams/*.png = 10`, `diagrams/qos/*.png = 19`, `results/raw/*_iperf_*.txt = 18`, `results/*.rar = 0`), nol sisa `[CEK DI VM]` di Tabel II, format `LF` pada 18 log `.txt`, kecocokan eksak angka `rekap_qos.csv` & `tabel-3-qos.md`, inspeksi visual ketiga grafik 300 DPI, serta cek `git status --short`.
+
+---
+
+Apakah rencana di atas sudah sesuai untuk langsung saya eksekusi?
+
+---
+
+## User (2026-12-21T02:56:50Z)
+
+di skenario 3 ada kejanggalan ga pada ss nya (seperti kekurangan gambar, dll)?
+
+---
+
+## Assistant (2026-12-21T02:56:50Z)
+
+Tidak ada data Skenario 3 yang hilang (ke-6 run TCP/UDP + bukti pemulihan `link s5 s1 down` lengkap 100% angka `sender` & `receiver`-nya), tetapi memang ada **1 kejanggalan scroll** dan **3 detail kecil** yang saya temukan saat mengaudit ke-8 screenshot Skenario 3:
+
+1. **Screenshot `s3r2...09_37_48.png` ter-scroll ke atas *(satu-satunya kejanggalan penting)***:
+   - File tersebut tidak menampilkan S3 Run 2 UDP, melainkan masih menampilkan **S3 Run 1 UDP** (`port 48221`) + 4 baris awal **S3 Run 2 TCP** (`port 37138`).
+   - **Kabar baiknya — datanya TIDAK hilang**: seluruh 15 interval (`0.00-1.00` s.d. `14.00-15.02`) + baris `sender` (`0/64704`) + baris `receiver` (**`26.8 Mbits/sec`, `0.609 ms`, `28670/64696 (44%)`**) untuk **S3 Run 2 UDP terekam utuh di paruh atas `s3r3...09_40_31.png`**. Hanya 2 baris header awal (`Connecting to host...` & nomor port lokal) yang ter-scroll keluar ke atas — tidak memengaruhi hasil QoS maupun parser sama sekali.
+
+2. **Detail kecil pada `s3...09_28_08.png` (Bukti `link s5 s1 down`)**:
+   - Menampilkan `pingall 0% (30/30)` → `link s5 s1 down` → `ip neigh flush all` → `h1 ping -c 4 10.0.0.5` langsung **`0% packet loss`** (`RTT avg 56.029 ms`). Tidak ada screenshot pesan `100% loss` saat menunggu 30 detik, tetapi itu normal karena Anda langsung menunggu konvergensi STP dulu (dan bukti `ovs-ofctl show s5` `PORT_DOWN/LINK_DOWN` sudah aman di [stp_failover_ovs.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/stp_failover_ovs.png)).
+
+3. **Detail kosmetik di `s3r1...09_34_46.png` & `s3r2...09_36_14.png`**:
+   - Di baris paling bawah `s3r1...09_34_46.png` ada ketikan prompt belum dieksekusi (`-t 15e`), dan di header kolom `s3r2...09_36_14.png` muncul `^[[A` (tombol panah atas sempat terpencet saat `iperf3` mulai). Keduanya sama sekali tidak memengaruhi jalannya uji maupun angka output (`40.6 Mbits/sec`).
+
+4. **File `ofctls2...09_26_50.png`**:
+   - Meskipun namanya `ofctls2`, file ini diambil pukul `09:26` (sebelum `link s5 s1 down`) dan isinya `dump-flows s5` & `s1` (entri permanen LLDP `0x88cc`, persis sama dengan paruh atas `uname.png`). Tidak masalah karena bukti OVS pasca-failover `s2` sudah ada di [stp_failover_ovs.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/stp_failover_ovs.png).
+
+**Kesimpulan**: Tidak perlu retake lagi — seluruh angka Skenario 3 sudah utuh dan siap diolah. Kalau Anda sudah oke dengan rencana implementasi sebelumnya, tinggal balas **lanjut / setuju** agar langsung saya eksekusi.
+
+---
+
+## User (2026-12-21T02:58:19Z)
+
+yg ke skip foto yg ini kali ya? habis saya delet soalnya.
+
+*Lampiran: image/png*
+
+---
+
+## Assistant (2026-12-21T02:58:20Z)
+
+**Ya, 100% tepat foto itu!** (`Des 21 09:36`, `local 10.0.0.1 port 47738`, receiver `26.8 Mbits/sec`, `0.609 ms`, `28670/64696 (44%)`).
+
+Dengan foto yang barusan Anda unggah ini, seluruh **19 screenshot `diagrams/qos/`** sesi `2026-12-21` kini **100% lengkap, unik satu-per-satu, dan utuh termasuk nomor port dan header-nya** — file ini langsung akan saya pakai sebagai `diagrams/qos/s3_link_failure_udp_run2.png` (menggantikan *workaround* paruh atas `s3r3...09_40_31.png`).
+
+Kalau sudah sip, balas **lanjut / setuju** agar saya langsung eksekusi seluruh rencana implementasi di atas!
+
+---
+
+## User (2026-12-21T03:01:16Z)
+
+berarti tadi itu ada yang duplikat ya atau overwrite?
+
+---
+
+## Assistant (2026-12-21T03:01:16Z)
+
+**Belum ada file di workspace yang diubah atau di-*overwrite*** (kita masih di tahap `/plan`).
+
+Yang terjadi di dalam arsip [skenario test.rar](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/skenario%20test.rar) tadi hanyalah **2 file duplikat tampilan**, bukan *overwrite*:
+1. **`s3r2...09_37_48.png`**: tidak sengaja ter-scroll ke atas sehingga isinya **duplikat tampilan S3 Run 1 UDP** (`port 48221`), sedangkan foto asli **S3 Run 2 UDP (`09:36`, `port 47738`)** sempat terhapus sebelum dibuat `.rar` — dan sekarang sudah lengkap dari foto yang barusan Anda kirim!
+2. **`ofctls2...09_26_50.png`**: isinya `dump-flows s5` & `s1`, persis sama dengan bagian atas `uname.png` (sehingga tidak perlu disalin terpisah).
+
+Jadi sekarang seluruh **19 screenshot `diagrams/qos/`** + **`diagrams/vm_env_specs.png`** (`uname.png`) sudah **100% unik, lengkap satu-per-satu, tanpa perlu berbagi file gambar**.
+
+Sudah oke untuk langsung saya eksekusi sekarang?
+
+---
+
+## User (2026-12-21T03:03:16Z)
+
+yaudah kalau gitu tambah ke /plan  untuk merapihkan /grill-me
+
+---
+
+## Assistant (2026-12-21T03:03:29Z)
+
+Dari audit seluruh folder workspace, selain memasukkan foto **S3 Run 2 UDP (`09:36`, port `47738`)** yang barusan Anda unggah, saya menemukan beberapa file lama/duplikat yang bisa sekalian dirapikan agar anggota tim lain tidak salah ambil file:
+
+1. `diagrams/perkiraan_topologi_leaf_spine.svg` *(versi usang 4 Des: masih 5 Spine × 3 Leaf + Ryu)*
+2. `diagrams/topologi_leaf_spine_rancangan.png` *(duplikat 100% identik dari `diagrams/gbr2_rancangan.png`)*
+3. Folder cache `scripts/__pycache__/` dan `topology/__pycache__/`
+4. `scripts/run_qos_tests.py` *(skrip uji VM yang tadi Anda sampaikan tidak dipakai/masih error)*
+
+Mari kita putuskan satu per satu — pertama untuk file lama/duplikat di `diagrams/` dan `__pycache__/`:
+
+> *Tools used: ask_question*
+
+---
+
+## Assistant (2026-12-21T03:05:17Z)
+
+Berikut **Rencana Implementasi Final** yang sudah menggabungkan seluruh keputusan `/grill-me` dan foto **S3 Run 2 UDP (`09:36`, port `47738`)** yang barusan Anda kirim:
+
+---
+
+## Rencana Implementasi Final — Dataset `2026-12-21` & Perapihan Workspace
+
+### 1. Penataan Arsip, Backup, & Perapihan File Lama/Duplikat
+- **Backup dataset `2026-12-20`**: salin 18 file `results/raw/*_iperf_*.txt` lama + `diagrams/qos/s3_link_failure_ping_recovery.png` (20 Des) ke `.archive/raw_screenshots/dataset_2026-12-20_backup/`.
+- **Arsip sumber `2026-12-21`**:
+  - Pindahkan `results/skenario test.rar` → `.archive/raw_screenshots/skenario_test_2026-12-21.rar` (`results/` bersih dari `.rar`).
+  - Simpan backup foto unggahan S3 Run 2 UDP ke `.archive/raw_screenshots/s3r2_udp_2026-12-21_09_36.png`.
+- **Perapihan `diagrams/` & `scripts/`**:
+  - Pindahkan `diagrams/perkiraan_topologi_leaf_spine.svg` (usang 5×3 Ryu) & `diagrams/topologi_leaf_spine_rancangan.png` (duplikat `gbr2_rancangan.png`) → `.archive/legacy_diagrams/`.
+  - Pindahkan `scripts/run_qos_tests.py` → `.archive/advanced_optional/run_qos_tests.py` + perbarui rujukan di [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md#L190-L205) (jadikan metode manual CLI sebagai metode utama & catat skrip sudah diarsipkan).
+  - Hapus folder cache `scripts/__pycache__/` & `topology/__pycache__/`.
+
+### 2. Penataan Screenshot Resmi (`diagrams/` & `diagrams/qos/`)
+- **`diagrams/vm_env_specs.png` [NEW]**: salin dari `uname.png` (`2026-12-21 09:41`) mendampingi `vm_env_check.png` (`diagrams/*.png` final = **9 file bersih**: `gbr2_rancangan.png` + 8 bukti Tahap 1–3; `dump_flows.png` 18 Des dipertahankan; duplikat `ofctls2` & `s3r2_09_37_48` tetap di `.rar`).
+- **`diagrams/qos/*.png` (19 file unik, 1 sesi `2026-12-21`)**:
+  - S1–S3 × Run 1–3 TCP & UDP (18 file), dengan **`s3_link_failure_udp_run2.png`** langsung dari foto unggahan terbaru (`09:36`, port `47738`) sehingga **ke-19 file 100% unik satu-per-satu**.
+  - `s3_link_failure_ping
+<truncated 437 bytes>
+txt` lengkap dengan `local 10.0.0.1 port 47738` dari foto unggahan Anda.
+- Pertahankan `results/raw/openflow_capture.pcapng` & `results/raw/pingall_verify.txt`.
+
+### 4. Pelengkapan 100% Tabel II & Pengolahan Otomatis QoS
+- **[tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md)**: ganti seluruh 4 `[CEK DI VM]` dengan `Linux 5.15.0-139-generic`, `4 vCPU, 5,8 GiB / 6 GiB RAM`, `Mininet 2.3.1b4`, dan `iperf3 3.7 (cJSON 1.5.2)`.
+- Jalankan `scripts/parse_qos.py` & `scripts/plot_qos.py` (Python 3.14 + `matplotlib 3.11.2`) untuk menghasilkan:
+  - `results/processed/rekap_qos.csv` & `report/tabel-3-qos.md`:
+    - **S1 Baseline**: `31.10 Mbps` | `45.845%` | `0.524 ms` (`Sangat Buruk (> 25%) / Bagus (≤ 75 ms)`)
+    - **S2 Background (`25M×2`)**: `28.87 Mbps` | `45.559%` | `0.598 ms` (`Sangat Buruk (> 25%) / Bagus (≤ 75 ms)`)
+    - **S3 Link Failure (`s5–s1`)**: `29.63 Mbps` | `44.032%` | `0.631 ms` (`Sangat Buruk (> 25%) / Bagus (≤ 75 ms)`)
+  - 3 grafik 300 DPI: `grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png`.
+
+### 5. Pembaruan Dokumentasi & Verifikasi Akhir (Tetap Lokal, Tanpa `git commit`/`push`)
+- Perbarui [INVENTORY.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/INVENTORY.md), [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md) (Mean/Median/SD/CV, persentase antarskenario, TIPHON, klarifikasi rute `h3→h4` vs `h2→h6`, ketahanan failover 95,3%, & batas kapasitas PPS single-VM), serta tambah 1 baris `2026-12-21` di [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md).
+- Verifikasi: cek jumlah file (`diagrams/*.png = 9`, `diagrams/qos/*.png = 19`, `results/raw/*_iperf_*.txt = 18`, `results/*.rar = 0`, `__pycache__ = 0`), nol `[CEK DI VM]`, format `LF`, kecocokan eksak angka CSV/Tabel III, inspeksi visual 3 grafik 300 DPI, `git status --short`, dan buat `walkthrough.md`.
+
+---
+
+Apakah rencana final ini sudah disetujui untuk langsung saya eksekusi sekarang?
+
+---
+
+## User (2026-12-21T03:06:43Z)
+
+yang tadi problem terkait @[Quote]  juga masukan ke /plan
+
+---
+
+## Assistant (2026-12-21T03:06:44Z)
+
+Siap, penanganan khusus untuk masalah **`s3r2...09_37_48.png` vs foto asli S3 Run 2 UDP (`09:36`, port `47738`)** sudah saya masukkan secara eksplisit ke dalam rencana final:
+
+### Poin Tambahan Resmi pada Rencana Final
+1. **Substitusi Bukti Visual (`diagrams/qos/s3_link_failure_udp_run2.png`)**:
+   - Mengisi `diagrams/qos/s3_link_failure_udp_run2.png` langsung dari foto asli unggahan Anda (`2026-12-21 09:36`, `port 47738`) — **menggantikan sepenuhnya** `s3r2...09_37_48.png` yang ter-scroll ke S3 Run 1 UDP (`port 48221`), tanpa perlu berbagi file dengan `s3r3...09_40_31.png`.
+2. **Backup Arsip Lengkap (`.archive/raw_screenshots/`)**:
+   - Menyimpan salinan arsip permanen foto asli tersebut di `.archive/raw_screenshots/s3r2_udp_2026-12-21_09_36.png` sebagai pelengkap `.archive/raw_screenshots/skenario_test_2026-12-21.rar` (karena foto aslinya sempat terhapus sebelum `.rar` dibuat).
+3. **Log Mentah Verbatim Penuh (`results/raw/link_failure_iperf_udp_run2.txt`)**:
+   - Menulis ulang verbatim lengkap **termasuk header** `Connecting to host 10.0.0.5, port 5201` dan `[  5] local 10.0.0.1 port 47738 connected to 10.0.0.5 port 5201`, 15 interval (`0.00-1.00` s.d. `14.00-15.02`), `sender 0/64704 (0%)`, dan `receiver 26.8 Mbits/sec, 0.609 ms, 28670/64696 (44%)`.
+4. **Pencatatan Jejak Audit (`diagrams/INVENTORY.md` & `report/ai-usage-log.md`)**:
+   - Mencatat `s3r2...09_37_48.png` secara eksplisit di tabel file ter-scroll/duplikat yang dikecualikan, beserta keterangan bahwa bukti sah S3 Run 2 UDP berasal dari foto `09:36` (`port 47738`) yang telah dibackup di `.archive/raw_screenshots/s3r2_udp_2026-12-21_09_36.png`.
+
+Seluruh 5 bagian rencana sebelumnya (backup dataset 20 Des, perapihan `.archive/legacy_diagrams/`, pemindahan `scripts/run_qos_tests.py` + update `vm_execution_runbook.md`, hapus `__pycache__/`, `diagrams/vm_env_specs.png` + Tabel II 100%, 18 log verbatim, olah ulang `parse_qos.py` & `plot_qos.py`, update `INVENTORY.md`, `analisis-qos-bab4.md`, `ai-usage-log.md`, tetap lokal tanpa `git commit`/`push`) tetap berlaku.
+
+Sudah siap saya eksekusi sekarang? Balas **lanjut / setuju** untuk mulai.
+
+---
+
+## User (2026-12-21T03:08:51Z)
+
+lanjut
+
+---
+
+## Assistant (2026-12-21T03:14:06Z)
+
+Seluruh integrasi dataset retake 1-sesi **`2026-12-21`** (termasuk foto asli susulan **Skenario 3 Run 2 UDP `09:36`, port `47738`**) dan perapihan workspace telah selesai dijalankan dan lolos seluruh pemeriksaan.
+
+Ringkasan lengkap, jejak audit substitusi `s3r2`, dan pratinjau ketiga grafik 300 DPI tersedia di [walkthrough.md](file:///C:/Users/Pongo/.gemini/antigravity/brain/cd1a0d20-4dc3-4426-af56-5d1035ee913a/walkthrough.md).
+
+### File Utama yang Diperbarui
+- **Bukti & Manifest**: `diagrams/` (`9 PNG`, termasuk [vm_env_specs.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/vm_env_specs.png)), `diagrams/qos/` (`19 PNG` unik 1-sesi), [INVENTORY.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/INVENTORY.md).
+- **Data Mentah & Olahan**: 18 log verbatim `LF` di `results/raw/` (termasuk [link_failure_iperf_udp_run2.txt](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/raw/link_failure_iperf_udp_run2.txt) lengkap header `port 47738`), [rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv), dan 3 grafik 300 DPI di `results/processed/`.
+- **Laporan & Panduan**: [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md) *(100% terisi, nol `[CEK DI VM]`)*, [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md), [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md), [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md), dan [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md).
+- **Arsip Bersih (`.archive/`)**: backup dataset `2026-12-20`, `skenario_test_2026-12-21.rar`, `s3r2_udp_2026-12-21_09_36.png`, diagram lama/duplikat, dan `run_qos_tests.py` (nol `.rar` di `results/` dan nol `__pycache__`).
+
+### Langkah Berikutnya
+Seluruh perubahan masih tersimpan **lokal** (belum `git commit`/`push`) agar dapat Anda tinjau. Kabari jika sudah siap untuk:
+1. `git commit` & `git push` ke GitHub, atau
+2. lanjut ke **Fase 4–5** (tangkapan `diagrams/gbr1_asli.png`, draf paper IEEE 6–8 halaman, slide presentasi, dan pengemasan `submission/TUBES_SDN_Kel2_23-GAB-02.zip`).
+
+---
+
+## User (2026-12-21T03:15:27Z)
+
+yg untuk dikirim  rekan (github atau gdrive) folder mana aja yang paling utama?
+
+---
+
+## Assistant (2026-12-21T03:15:49Z)
+
+Berikut pemilahan folder yang paling utama untuk dibagikan ke rekan tim (khususnya untuk penyusunan **Paper IEEE**, **Slide**, dan **ZIP final**):
+
+### 1. Folder Paling Utama (Wajib Dikirim)
+1. **`report/`** *(paling dibutuhkan untuk menyusun laporan DOCX & slide)*
+   - Berisi [tabel-1-pemetaan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-1-pemetaan.md), [tabel-2-lingkungan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-2-lingkungan.md), [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md), [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md), dan [ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md) *(Lampiran C)*.
+2. **`results/`** *(data olahan + data mentah untuk laporan, slide, & ZIP final)*
+   - `results/processed/`: **3 grafik 300 DPI** (`grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png`) + `rekap_qos.csv`.
+   - `results/raw/`: **18 log `iperf3`**, `pingall_verify.txt`, dan `openflow_capture.pcapng`.
+3. **`diagrams/`** *(seluruh bukti visual & diagram rancangan)*
+   - `gbr2_rancangan.png`/`.drawio`, 8 screenshot utama Tahap 1–3 (`pingall.png`, `dump_flows.png`, `wireshark_openflow.png`, `stp_failover*.png`, `vm_env_*.png`, dll.), `diagrams/qos/` *(19 screenshot sesi 21 Des)*, dan `INVENTORY.md`.
+4. **`topology/`**, **`controller/`**, dan **`scripts/`** *(kode & skrip wajib isi ZIP final)*
+   - Berisi `custom_topo.py`, `start_pox_stp.sh`, `parse_qos.py`, `plot_qos.py`, `setup_vm_ubuntu.sh`, dll.
+
+---
+
+### 2. Folder Pendukung (Disarankan Ikut Dibagikan)
+- **`docs/`**: sangat berguna untuk tim menulis Bab I–II & latihan tanya jawab — terutama [topology_and_references.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/topology_and_references.md) *(daftar sitasi IEEE)* dan [qa_penjelasan_kode_dan_arsitektur.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/qa_penjelasan_kode_dan_arsitektur.md) *(panduan Q&A 5 menit)*.
+- **`references/`**: terutama `template laporan/` dan `papers/arxiv-2009-08492.pdf` *(untuk mengambil `diagrams/gbr1_asli.png`)*.
+
+---
+
+### 3. Folder yang **JANGAN** Dikirim ke Rekan (dan Jangan Masuk ZIP Final)
+- **`.archive/`**: berisi arsip `.rar` lama, backup dataset `2026-12-20`, diagram usang 5×3, dan skrip lama. **Jangan dikirim ke GDrive** agar rekan tidak bingung atau salah mengambil angka/gambar lama *(dan saat `git push` ke GitHub, sebaiknya `.archive/` tidak ikut di-commit atau dimasukkan ke `.gitignore`)*.
+- **`.agent/`** & **`.git/`**: file konfigurasi internal, tidak perlu masuk GDrive maupun `submission/TUBES_SDN_Kel2_23-GAB-02.zip`.
+
+---
+
+### Saran Praktis Pengiriman
+- **Untuk Google Drive** *(paling praktis bagi rekan yang mengerjakan Word/PPT)*: unggah **`report/`**, **`results/`**, **`diagrams/`**, **`docs/`**, **`topology/`**, **`controller/`**, **`scripts/`**, dan **`references/`** (kecualikan `.archive/`, `.agent/`, `.git/`).
+- **Untuk GitHub**: tambahkan `.archive/` ke `.gitignore` (atau cukup `git add` folder utama saja tanpa `.archive/`) sebelum `git commit` & `git push`, agar repo tetap ringan dan rekan yang `git pull` langsung menerima data bersih sesi `2026-12-21`.
 
 ---

@@ -154,8 +154,11 @@ Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput*
    ```text
    mininet> link s5 s1 down
    ```
-3. **Catatan Alami POX Bawaan**: Karena memakai modul bawaan `forwarding.l2_learning`, *flow entry* lama memiliki *timeout* alami sekitar **10–30 detik** sebelum *failover* ke Spine cadangan (`s2`) aktif penuh. Tunggu **20–30 detik**, lalu pastikan jalur cadangan `h1 → h5` sudah pulih dengan tes cepat `iperf3` di Terminal 2:
+3. **Catatan Alami POX Bawaan**: Karena memakai modul bawaan `forwarding.l2_learning`, *flow entry* lama memiliki *timeout* alami hingga **30 detik** (`hard_timeout=30`) dan tabel MAC (`macToPort`) diperbarui saat switch menerima *Broadcast ARP* dari jalur baru. Tunggu **32–35 detik**, bersihkan cache ARP host agar memicu *Broadcast ARP* lewat jalur Spine cadangan (`s2`), lalu pastikan jalur `h1 → h5` pulih dengan `ping` & `iperf3` di Terminal 2:
    ```text
+   mininet> h1 ip neigh flush all
+   mininet> h5 ip neigh flush all
+   mininet> h1 ping -c 3 10.0.0.5
    mininet> h5 iperf3 -s -D
    mininet> h1 iperf3 -c 10.0.0.5 -t 10
    ```
@@ -184,42 +187,94 @@ Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput*
 
 Pastikan **Terminal 1 tetap menjalankan POX (`sudo bash controller/start_pox_stp.sh`)**, sedangkan Terminal 2 sebelumnya sudah di-`exit` (bila perlu bersihkan sisa switch: `sudo mn -c`).
 
-### 1. Metode Otomatis Lengkap (3 Skenario × 3 Run)
-Jalankan dari folder utama repo di VM Ubuntu:
-```bash
-sudo python3 scripts/run_qos_tests.py --runs 3 --duration 15 --udp-bw 50M --bg-bw 70M
-```
-- **Apa yang dijalankan otomatis**:
-  1. Menunggu 20 detik konvergensi STP + memverifikasi `pingall` 0% drop (menyimpan `results/raw/pingall_verify.txt`).
-  2. **Skenario 1 (`baseline`)**: `h1 → h5` (arsip `ping -c 20 -i 0.2` + `iperf3` TCP & UDP `50M`, 15 detik, 3× run).
-  3. **Skenario 2 (`bg_traffic`)**: `h1 → h5` bersamaan background traffic UDP `70M` paralel (`h2 → h6` dan `h3 → h4`), 3× run.
-  4. **Skenario 3 (`link_failure`)**: `link s5 s1 down`, menunggu 30 detik pemulihan STP, lalu menguji `h1 → h5` (arsip `ping` + `iperf3` TCP & UDP `50M`, 3× run).
-- **Output Data Mentah (`28` file di `results/raw/`)**:
-  - `pingall_verify.txt` *(bukti konektivitas 0% drop)*
-  - `baseline_ping_run1..3.txt`, `bg_traffic_ping_run1..3.txt`, `link_failure_ping_run1..3.txt` *(9 file arsip `ping` pendukung Slide 5)*
-  - `baseline_iperf_{tcp,udp}_run1..3.txt`, `bg_traffic_iperf_{tcp,udp}_run1..3.txt`, `link_failure_iperf_{tcp,udp}_run1..3.txt` *(18 file `iperf3` utama)*
+> **Catatan Pembaruan**: Skrip otomasi lama `scripts/run_qos_tests.py` telah diarsipkan ke `.archive/advanced_optional/run_qos_tests.py` karena pengambilan data resmi Kelompok 2 (`2026-12-21`) dilakukan secara **manual langsung di CLI `mininet>`** (lebih stabil dan mudah didokumentasikan pada screenshot laporan).
 
-### 2. Perintah Manual Singkat di `mininet>` *(Jika Ingin Screenshot Proses `iperf3`)*
-Saat menjalankan `sudo python3 topology/custom_topo.py` dan setelah `pingall` 0% drop:
+### 1. Metode Utama (Recommended) — Manual Lengkap di `mininet>` (3 Skenario × 3 Run dengan `| tee`)
+Saat menjalankan `sudo python3 topology/custom_topo.py` (pastikan POX di Terminal 1 aktif dan `pingall` sudah `0% dropped`), setiap perintah di bawah dapat memakai `| tee results/raw/...` supaya outputnya **tetap tampil di layar** (bisa di-screenshot) **sekaligus tersimpan otomatis** dengan format nama file yang langsung bisa dibaca `scripts/parse_qos.py` & `scripts/plot_qos.py` (`{baseline,bg_traffic,link_failure}_iperf_{tcp,udp}_run{1..3}.txt`).
+
+#### Persiapan Awal di `mininet>` (Sekali Saja)
 ```text
+mininet> h1 mkdir -p results/raw
 mininet> h5 iperf3 -s -D
 mininet> h6 iperf3 -s -D
 mininet> h4 iperf3 -s -D
-
-# Skenario 1 (Baseline)
-mininet> h1 iperf3 -c 10.0.0.5 -t 15
-mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15
-
-# Skenario 2 (Background Traffic paralel)
-mininet> h2 iperf3 -c 10.0.0.6 -u -b 70M -t 18 &
-mininet> h3 iperf3 -c 10.0.0.4 -u -b 70M -t 18 &
-mininet> h1 iperf3 -c 10.0.0.5 -t 15
-
-# Skenario 3 (Link Failure — tunggu 30s pasca down sebelum tes)
-mininet> link s5 s1 down
-mininet> h1 iperf3 -c 10.0.0.5 -t 15
-mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15
 ```
+
+#### Skenario 1 — Baseline (`h1 → h5`, Tanpa Beban Latar)
+Ulangi **3 kali** (`run1` → `run2` → `run3`):
+```text
+# Run 1 — TCP (Throughput) & UDP (Jitter + Packet Loss)
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/baseline_iperf_tcp_run1.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/baseline_iperf_udp_run1.txt
+
+# Run 2
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/baseline_iperf_tcp_run2.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/baseline_iperf_udp_run2.txt
+
+# Run 3
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/baseline_iperf_tcp_run3.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/baseline_iperf_udp_run3.txt
+```
+
+#### Skenario 2 — Background Traffic East-West (`h1 → h5` + Paralel `h2 → h6` & `h3 → h4`)
+Karena beban latar (`h2` & `h3`) berdurasi `18` detik, jalankan ulang pasangan `h2` & `h3` sebelum **setiap** tes TCP maupun UDP (tunggu ~4 detik setelah satu tes selesai sebelum lanjut ke blok berikutnya). Beban latar dibakukan **`-b 25M` per aliran (`25M × 2 = 50 Mbps`)** agar link `100 Mbps` tetap terbebani tanpa membuang paket kontrol LLDP milik POX `openflow.discovery` (*timeout* 5 detik). Output `h2`/`h3` diarahkan ke `/dev/null` agar tampilan hasil `h1` tetap bersih saat di-screenshot:
+```text
+# --- Run 1 (TCP) ---
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/bg_traffic_iperf_tcp_run1.txt
+
+# (Tunggu ~4 detik, lalu Run 1 UDP)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/bg_traffic_iperf_udp_run1.txt
+
+# --- Run 2 (TCP) ---
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/bg_traffic_iperf_tcp_run2.txt
+
+# (Tunggu ~4 detik, lalu Run 2 UDP)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/bg_traffic_iperf_udp_run2.txt
+
+# --- Run 3 (TCP) ---
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/bg_traffic_iperf_tcp_run3.txt
+
+# (Tunggu ~4 detik, lalu Run 3 UDP)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 18 >/dev/null 2>&1 &
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/bg_traffic_iperf_udp_run3.txt
+```
+
+#### Skenario 3 — Link Failure (`link s5 s1 down`, Jalur Cadangan via `s2`)
+1. Putus link `s5–s1`, tunggu **~32 detik** hingga *timeout* flow lama POX & konvergensi STP stabil, bersihkan cache ARP, lalu pancing jalur baru dengan 4 `ping`:
+```text
+mininet> link s5 s1 down
+# (Tunggu ~32 detik agar timeout flow lama & STP failover stabil)
+mininet> h1 ip neigh flush all
+mininet> h5 ip neigh flush all
+mininet> h1 ping -c 4 10.0.0.5
+```
+2. Setelah ping balasan masuk (`0% packet loss`), jalankan **3× run** TCP + UDP:
+```text
+# Run 1
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/link_failure_iperf_tcp_run1.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_iperf_udp_run1.txt
+
+# Run 2
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/link_failure_iperf_tcp_run2.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_iperf_udp_run2.txt
+
+# Run 3
+mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/link_failure_iperf_tcp_run3.txt
+mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_iperf_udp_run3.txt
+```
+
+*(Setelah ke-18 file terkumpul, keluar dari Mininet dengan `mininet> exit` dan hentikan POX dengan `Ctrl+C` di Terminal 1 sebelum melanjutkan ke Tahap 4).*
 
 ---
 
@@ -227,6 +282,7 @@ mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15
 
 Setelah seluruh 18 file log mentah di `results/raw/` terkumpul:
 ```bash
+sudo chown -R "$USER:$USER" results/
 python3 scripts/parse_qos.py
 python3 scripts/plot_qos.py
 ```
@@ -243,11 +299,11 @@ Setelah seluruh file bukti di VM selesai diambil:
 1. Pastikan file screenshot yang Anda simpan di folder `diagrams/` sudah bernama:
    - `diagrams/pingall.png` *(wajib)*
    - `diagrams/dump_flows.png` *(wajib)*
-   - *(opsional/disarankan)* `diagrams/vm_env_check.png`, `diagrams/pox_stp_status.png`, `diagrams/wireshark_openflow.png`, `diagrams/stp_failover.png`
+   - *(opsional/disarankan)* `diagrams/vm_env_check.png`, `diagrams/pox_stp_status.png`, `diagrams/wireshark_openflow.png`, `diagrams/stp_failover.png`, `diagrams/stp_failover_ovs.png`, serta `diagrams/qos/*.png` (19 screenshot Tahap 3B)
 2. Pastikan file data mentah di `results/raw/` sudah ada:
-   - `results/raw/vm_env_info.txt` *(wajib — untuk Tabel II)*
+   - `results/raw/vm_env_info.txt` *(opsional bila versi VM sudah diverifikasi ke `report/tabel-2-lingkungan.md`)*
    - `results/raw/flow_table.txt` *(disarankan — untuk Lampiran & analisis Bab IV.A)*
-   - `results/raw/openflow_capture.pcap` *(hasil Wireshark GUI / `tshark`)*
+   - `results/raw/openflow_capture.pcapng` *(hasil Wireshark GUI; atau `.pcap` bila via `tshark`)*
    - `results/raw/stp_failover_verify.txt` *(opsional — jika disimpan pada Tahap 3)*
    - `results/raw/pingall_verify.txt` & `*_ping_run1..3.txt` *(10 file arsip `ping` dari Tahap 3B)*
    - `results/raw/baseline_iperf_{tcp,udp}_run1..3.txt`, `bg_traffic_iperf_{tcp,udp}_run1..3.txt`, `link_failure_iperf_{tcp,udp}_run1..3.txt` *(18 log `iperf3` utama dari Tahap 3B)*
@@ -278,6 +334,7 @@ Setelah seluruh file bukti di VM selesai diambil:
 | `cannot open display` / GUI Wireshark tidak muncul saat `sudo wireshark &` | Sesi desktop Ubuntu Wayland memblokir akses GUI untuk `root` | Jalankan `sudo -E wireshark &` atau ketik `xhost +si:localuser:root` sekali lalu `sudo wireshark &` |
 | `Permission denied` saat `tshark` / `ovs-ofctl` / `pox` / skrip | Perintah belum memakai `sudo` | Tambahkan `sudo` di depan perintah (misal `sudo ovs-ofctl ...` atau `sudo bash scripts/...`) |
 | `Permission denied` atau `detected dubious ownership` saat `git add` / `git push` | File dibuat oleh `root` lewat `sudo` atau `git` dijalankan dengan `sudo` | Jalankan `sudo chown -R "$USER:$USER" results/ diagrams/`, lalu jalankan `git` **tanpa `sudo`** |
+| `No module named 'matplotlib'` saat menjalankan `plot_qos.py` | VM disiapkan sebelum `python3-matplotlib` ditambahkan ke skrip setup | Jalankan `sudo apt-get install -y python3-matplotlib` lalu ulangi `python3 scripts/plot_qos.py` |
 
 ---
 

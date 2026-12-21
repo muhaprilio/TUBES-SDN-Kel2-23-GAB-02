@@ -2,9 +2,9 @@
 """Parser log mentah iperf3 (results/raw/) menjadi rekap_qos.csv & Tabel III.
 
 Menghitung rata-rata dari minimal 3 pengulangan per skenario untuk 3 metrik QoS:
-  - Throughput TCP (Mbps)
-  - Packet Loss UDP (%)
-  - Jitter UDP (ms)
+  - Throughput TCP (Mbps)  [Persamaan (1): D / t pada sisi receiver]
+  - Packet Loss UDP (%)    [Persamaan (2): (Pk - Pt) / Pk * 100% pada sisi receiver]
+  - Jitter UDP (ms)        [Variasi delay antarpaket pada sisi receiver]
 Lalu mengevaluasi Jitter dan Packet Loss berdasarkan standar ETSI TS 101 329-5 (TIPHON).
 
 Pemakaian:
@@ -28,7 +28,10 @@ SCENARIOS = [
 ]
 
 BITRATE_RE = re.compile(r'(\d+(?:\.\d+)?)\s+(bits|Kbits|Mbits|Gbits)/sec')
-UDP_STATS_RE = re.compile(r'(\d+(?:\.\d+)?)\s+ms\s+(\d+)/(\d+)\s+\((\d+(?:\.\d+)?)%\)')
+UDP_STATS_RE = re.compile(
+    r'(\d+(?:\.\d+)?)\s+ms\s+(-?\d+)/(\d+)\s+\(([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|nan)%\)',
+    re.IGNORECASE,
+)
 
 
 def to_mbps(val_str, unit):
@@ -38,20 +41,21 @@ def to_mbps(val_str, unit):
     return val * factors[unit]
 
 
-def pick_summary_lines(text):
-    """Ambil baris ringkasan receiver (atau baris data terakhir bila receiver tidak ada)."""
+def pick_receiver_line(text, path):
+    """Ambil baris ringkasan receiver; tolak log yang terputus atau hanya memuat baris sender."""
     lines = text.splitlines()
-    recv = [ln for ln in lines if 'receiver' in ln and 'bits/sec' in ln]
-    if recv:
-        return recv[-1]
-    data_lines = [ln for ln in lines if 'bits/sec' in ln]
-    return data_lines[-1] if data_lines else ''
+    recv = [ln for ln in lines if re.search(r'\breceiver\b', ln) and 'bits/sec' in ln]
+    if not recv:
+        raise ValueError(
+            f'Baris ringkasan receiver tidak ditemukan (log tidak utuh atau iperf3 error) pada {path}'
+        )
+    return recv[-1]
 
 
 def parse_tcp_log(path):
-    """Ekstrak nilai Throughput TCP (Mbps) dari satu file log iperf3 TCP."""
+    """Ekstrak nilai Throughput TCP (Mbps) dari baris receiver satu file log iperf3 TCP."""
     with open(path, encoding='utf-8') as f:
-        line = pick_summary_lines(f.read())
+        line = pick_receiver_line(f.read(), path)
     m = BITRATE_RE.search(line)
     if not m:
         raise ValueError(f'Gagal membaca throughput TCP pada {path}')
@@ -59,29 +63,31 @@ def parse_tcp_log(path):
 
 
 def parse_udp_log(path):
-    """Ekstrak (jitter_ms, loss_pct) dari satu file log iperf3 UDP."""
+    """Ekstrak (jitter_ms, loss_pct) dari baris receiver iperf3 UDP sesuai Persamaan (2)."""
     with open(path, encoding='utf-8') as f:
-        text = f.read()
-    line = pick_summary_lines(text)
+        line = pick_receiver_line(f.read(), path)
     m = UDP_STATS_RE.search(line)
     if not m:
-        matches = UDP_STATS_RE.findall(text)
-        if not matches:
-            raise ValueError(f'Gagal membaca jitter & packet loss UDP pada {path}')
-        last = matches[-1]
-        return float(last[0]), float(last[3])
-    return float(m.group(1)), float(m.group(4))
+        raise ValueError(f'Gagal membaca jitter & packet loss UDP pada {path}')
+    jitter_ms = float(m.group(1))
+    lost = int(m.group(2))
+    total = int(m.group(3))
+    if total <= 0:
+        raise ValueError(f'Total datagram UDP bernilai 0 pada {path}')
+    # Persamaan (2): Packet loss = (Pk - Pt) / Pk * 100% (clamp ke 0% bila out-of-order/dup negatif)
+    loss_pct = (max(lost, 0) / total) * 100.0
+    return jitter_ms, loss_pct
 
 
 def tiphon_jitter_grade(jitter_ms):
     """Klasifikasi Jitter menurut ETSI TS 101 329-5 (TIPHON)."""
-    if jitter_ms == 0:
+    if jitter_ms <= 0.0:
         return 'Sangat Bagus (0 ms)'
-    if jitter_ms <= 75:
+    if jitter_ms <= 75.0:
         return 'Bagus (≤ 75 ms)'
-    if jitter_ms <= 125:
+    if jitter_ms <= 125.0:
         return 'Sedang (≤ 125 ms)'
-    if jitter_ms <= 225:
+    if jitter_ms <= 225.0:
         return 'Buruk (≤ 225 ms)'
     return 'Sangat Buruk (> 225 ms)'
 
@@ -99,15 +105,16 @@ def tiphon_loss_grade(loss_pct):
     return 'Sangat Buruk (> 25%)'
 
 
-def discover_runs(scenario, mode):
+def discover_runs(scenario, mode, raw_dir=None):
     """Temukan file log terurut (run1..runN) dan pastikan minimal 3 file ada."""
+    target_dir = RAW_DIR if raw_dir is None else raw_dir
     pattern = re.compile(rf'^{re.escape(scenario)}_iperf_{mode}_run(\d+)\.txt$')
     found = []
-    if os.path.isdir(RAW_DIR):
-        for fname in os.listdir(RAW_DIR):
+    if os.path.isdir(target_dir):
+        for fname in os.listdir(target_dir):
             m = pattern.match(fname)
             if m:
-                found.append((int(m.group(1)), os.path.join(RAW_DIR, fname)))
+                found.append((int(m.group(1)), os.path.join(target_dir, fname)))
     found.sort(key=lambda item: item[0])
     if len(found) < 3:
         raise FileNotFoundError(
@@ -116,19 +123,45 @@ def discover_runs(scenario, mode):
     return found
 
 
-def summarize_ping_archives(raw_dir=RAW_DIR):
-    """Periksa ketersediaan arsip log mentah ping secara non-blocking untuk audit Slide 5."""
-    has_pingall = os.path.isfile(os.path.join(raw_dir, 'pingall_verify.txt'))
+def is_valid_ping_log(path):
+    """Periksa apakah file arsip ping utuh dan tidak mengalami 100% packet loss."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            content = f.read()
+    except OSError:
+        return False
+    return 'packets transmitted' in content and '100% packet loss' not in content
+
+
+def summarize_ping_archives(raw_dir=None):
+    """Periksa ketersediaan dan keutuhan arsip log mentah ping untuk audit Slide 5."""
+    target_dir = RAW_DIR if raw_dir is None else raw_dir
+    pingall_path = os.path.join(target_dir, 'pingall_verify.txt')
+    has_pingall = False
+    if os.path.isfile(pingall_path):
+        try:
+            with open(pingall_path, encoding='utf-8') as f:
+                has_pingall = 'PASS' in f.read()
+        except OSError:
+            has_pingall = False
+
     per_scenario = {}
-    total_ping = 0
+    total_valid = 0
+    invalid_files = []
     for sc_key, _ in SCENARIOS:
         pat = re.compile(rf'^{re.escape(sc_key)}_ping_run(\d+)\.txt$')
-        cnt = 0
-        if os.path.isdir(raw_dir):
-            cnt = sum(1 for fn in os.listdir(raw_dir) if pat.match(fn))
-        per_scenario[sc_key] = cnt
-        total_ping += cnt
-    return has_pingall, per_scenario, total_ping
+        valid_cnt = 0
+        if os.path.isdir(target_dir):
+            for fn in sorted(os.listdir(target_dir)):
+                if pat.match(fn):
+                    full_path = os.path.join(target_dir, fn)
+                    if is_valid_ping_log(full_path):
+                        valid_cnt += 1
+                    else:
+                        invalid_files.append(fn)
+        per_scenario[sc_key] = valid_cnt
+        total_valid += valid_cnt
+    return has_pingall, per_scenario, total_valid, invalid_files
 
 
 def main():
@@ -142,6 +175,14 @@ def main():
         for sc_key, sc_label in SCENARIOS:
             tcp_runs = discover_runs(sc_key, 'tcp')
             udp_runs = discover_runs(sc_key, 'udp')
+
+            tcp_indices = [idx for idx, _ in tcp_runs]
+            udp_indices = [idx for idx, _ in udp_runs]
+            if tcp_indices != udp_indices:
+                raise ValueError(
+                    f'Indeks run TCP {tcp_indices} dan UDP {udp_indices} pada skenario '
+                    f"'{sc_key}' tidak sinkron. Pastikan pasangan run TCP dan UDP lengkap."
+                )
 
             tputs = [parse_tcp_log(p) for _, p in tcp_runs]
             udp_vals = [parse_udp_log(p) for _, p in udp_runs]
@@ -160,7 +201,7 @@ def main():
                 'jitter_ms': f'{avg_jitter:.3f}',
                 'kategori_loss_tiphon': tiphon_loss_grade(avg_loss),
                 'kategori_jitter_tiphon': tiphon_jitter_grade(avg_jitter),
-                'jumlah_run': min(len(tputs), len(losses)),
+                'jumlah_run': len(tputs),
             })
 
             run_detail = '; '.join(
@@ -192,22 +233,29 @@ def main():
         )
     md_lines.extend(['', '## Ringkasan Audit Per-Run (`results/raw/`)', ''] + audit_notes)
 
-    has_pingall, ping_counts, total_ping = summarize_ping_archives(RAW_DIR)
-    ping_detail = ', '.join(f'{k}={v} file' for k, v in ping_counts.items())
+    has_pingall, ping_counts, total_ping, invalid_pings = summarize_ping_archives(RAW_DIR)
+    ping_detail = ', '.join(f'{k}={v} file valid' for k, v in ping_counts.items())
     md_lines.extend([
         '',
         '## Status Arsip Data Mentah `ping` (Pendukung Slide 5 — Non-Tabel III)',
         '',
-        f"- `results/raw/pingall_verify.txt`: {'Tersedia' if has_pingall else 'Belum ditemukan'}",
-        f'- Arsip `<skenario>_ping_run*.txt`: {total_ping} file ({ping_detail})',
+        f"- `results/raw/pingall_verify.txt`: {'Tersedia (PASS)' if has_pingall else 'Belum ditemukan / belum PASS'}",
+        f'- Arsip `<skenario>_ping_run*.txt`: {total_ping} file valid ({ping_detail})',
     ])
+    if invalid_pings:
+        md_lines.append(f"- Peringatan file arsip `ping` tidak utuh / 100% loss: `{', '.join(invalid_pings)}`")
 
     with open(REPORT_TABEL3, 'w', encoding='utf-8') as f:
         f.write('\n'.join(md_lines) + '\n')
 
     print(f'[OK] Rekap CSV tersimpan di: {os.path.relpath(csv_path, REPO_ROOT)}')
     print(f'[OK] Tabel III tersimpan di: {os.path.relpath(REPORT_TABEL3, REPO_ROOT)}')
-    print(f"[INFO] Arsip ping (non-blocking): pingall_verify={'OK' if has_pingall else 'TIDAK ADA'}, log per-skenario={total_ping} file ({ping_detail})")
+    print(
+        f"[INFO] Arsip ping (non-blocking): pingall_verify={'OK' if has_pingall else 'TIDAK ADA'}, "
+        f'log per-skenario={total_ping} file valid ({ping_detail})'
+    )
+    if invalid_pings:
+        print(f"[WARN] Ditemukan file arsip ping tidak valid: {', '.join(invalid_pings)}", file=sys.stderr)
 
 
 if __name__ == '__main__':

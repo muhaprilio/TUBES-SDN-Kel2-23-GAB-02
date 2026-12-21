@@ -31,3 +31,23 @@
 
 ### Verifikasi Pembaruan
 - Diverifikasi melalui pengecekan file dan inspeksi PDF langsung pada seluruh paper sumber open-access sehingga jumlah switch, jumlah link, controller asli, dan metrik QoS yang tercatat akurat.
+
+---
+
+## Pembaruan: Skrip Otomasi QoS + Arsip Data Mentah `ping` (Tetap 3 Metrik Utama)
+
+### Perubahan yang Dilakukan
+1. **[run_qos_tests.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/run_qos_tests.py)**:
+   - Menjalankan otomatis **3 skenario wajib × 3× run** (`baseline`, `bg_traffic` paralel `h2→h6` & `h3→h4` `70M`, dan `link_failure` `link s5 s1 down` pasca-failover STP) untuk `iperf3` TCP & UDP (`-t 15`, `-b 50M`).
+   - Menambahkan perekaman arsip data mentah `ping` pendukung PPT Slide 5: `results/raw/pingall_verify.txt` serta `results/raw/<skenario>_ping_run1..3.txt` (`ping -c 20 -i 0.2 10.0.0.5`), menghasilkan total **28 file log mentah** per eksekusi penuh.
+2. **[parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py)** & **[plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py)**:
+   - Mempertahankan **3 metrik QoS terkunci** (`Throughput`, `Packet Loss`, `Jitter` + klasifikasi **ETSI TIPHON**, tanpa kolom Delay) pada `results/processed/rekap_qos.csv`, `report/tabel-3-qos.md`, dan 3 grafik 300 DPI.
+   - Menambahkan fungsi `summarize_ping_archives()` non-blocking di `parse_qos.py` untuk melaporkan status ketersediaan arsip `pingall_verify.txt` & `<skenario>_ping_run*.txt`.
+3. **[vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md)** & **[ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md)**:
+   - Memperbarui Tahap 3B, Tahap 4, dan Langkah Akhir (daftar 28 file log mentah + perintah manual singkat `mininet>`) serta mencatat 1 baris aktivitas di log penggunaan AI.
+   - [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) dan `scripts/plot_qos.py` tetap utuh sesuai keputusan 3 metrik.
+
+### Validasi
+- `python -m py_compile topology/custom_topo.py scripts/run_qos_tests.py scripts/parse_qos.py scripts/plot_qos.py`: **PASS** (`4` file).
+- Guardrail anti-fabrikasi `python scripts/parse_qos.py` saat `results/raw/` belum memiliki log `iperf3`: **PASS** (`exit=1`, `[STOP] Log baseline (tcp) di results/raw/ baru ditemukan 0 file; minimal 3 run wajib tersedia.`).
+- Unit test terisolasi pada `parse_tcp_log`, `parse_udp_log`, dan `summarize_ping_archives`: **PASS** (`pingall=True, ping_files=9, tcp=90.4 Mbps, jitter=0.145 ms, loss=0.018%`, termasuk pengujian non-blocking saat folder kosong).
