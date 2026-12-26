@@ -2,7 +2,7 @@
 
 - **Conversation ID**: `86d14273-fc12-4492-ac5a-e31234e3ca70`
 - **Created**: `2026-11-30T11:06:10Z`
-- **Last Updated**: `2026-12-19T04:30:05Z`
+- **Last Updated**: `2026-12-23T09:23:56Z`
 
 ---
 
@@ -1666,5 +1666,29 @@ Sesuai aturan template (**maksimal 15 kata**, mencerminkan **topologi** + **foku
    > **Analisis Kinerja QoS Leaf-Spine 4×3 Berbasis Mininet dan POX OpenFlow 1.0**
 
 Kalau ingin paling kuat untuk nilai akademis sekaligus pas dengan 3 skenario uji kelompok, saya sarankan **Opsi 1** (atau **Opsi 2** bila ingin menonjolkan standar **ETSI TIPHON** langsung di judul). Mau mengunci salah satu opsi di atas?
+
+---
+
+## User (2026-12-23T09:23:28Z)
+
+berdasarkan ketentuan tugas besar, adakah info batas pengumpulan/deadline tugas besar?
+
+---
+
+## Assistant (2026-12-23T09:23:56Z)
+
+Ada, tetapi **hanya berupa patokan minggu perkuliahan (tidak mencantumkan tanggal/jam kalender pasti)**.
+
+Berdasarkan [TUGAS BESAR SDN 23-GAB-02 GANJIL 2627.pptx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/TUGAS%20BESAR%20SDN%2023-GAB-02%20GANJIL%202627.pptx):
+- **Slide 3 (*Ketentuan Umum*)**:
+  - **Presentasi**: *"paling lambat pada **Minggu ke-15**"*.
+  - **Laporan & berkas pendukung (ZIP)**: *"paling lambat **satu hari sebelum jadwal presentasi kelompok (H-1)**"*.
+- **Slide 5 (*Output yang Dikumpulkan*)**:
+  - Tertulis ***"maks. Minggu 15-16"*** untuk pelaksanaan presentasi di kelas (`15 menit + 5 menit tanya jawab`).
+  - Folder pengumpulan (Google Drive): https://drive.google.com/drive/folders/10WOkfqLsLiJWToUo-XWOzBquQ60BtVgZ?usp=sharing
+
+*(Catatan: di [Template Laporan Tugas Besar SDN GANJIL 2627.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/template%20laporan/Template%20Laporan%20Tugas%20Besar%20SDN%20GANJIL%202627.docx) tidak ada info deadline. Sedangkan tulisan "maksimal hari Rabu, pukul 23:59 di LMS" pada [MATERI DAN TUGAS SDN-07.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/MATERI%20DAN%20TUGAS%20SDN-07.docx) adalah khusus untuk Tugas Pertemuan 7, bukan Tugas Besar).*
+
+Karena Slide 3 menyebut **Minggu ke-15** sedangkan Slide 5 menyebut **Minggu 15–16** tanpa tanggal pasti, sebaiknya konfirmasi langsung ke dosen/ketua kelas tanggal pasti jadwal presentasi Kelompok 2 agar batas **H-1** pengumpulan laporan dan berkas `.zip`-nya jelas.
 
 ---

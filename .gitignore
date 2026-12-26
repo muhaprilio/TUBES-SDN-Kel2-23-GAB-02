@@ -20,3 +20,4 @@ chrome_prof/
 # Local raw screenshot archives & obsolete diagrams (keep local only)
 .archive/raw_screenshots/
 .archive/legacy_diagrams/
+.archive/legacy_drafts/

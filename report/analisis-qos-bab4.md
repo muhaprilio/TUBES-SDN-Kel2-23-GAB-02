@@ -27,11 +27,11 @@ Draf ini disusun berbasis bukti aktual dari tangkapan layar VM Ubuntu (`diagrams
 
 Pengujian dilakukan **dalam 1 sesi VM Ubuntu terpadu (`2026-12-21 09:09–09:41`)** tanpa *crash* maupun *stall*, menggunakan **`iperf3 3.7`** untuk trafik *East-West* utama **`h1 → h5` (`10.0.0.1 → 10.0.0.5`, durasi 15 detik)** dengan **3× pengulangan per skenario** (TCP untuk *Throughput*, UDP `-b 50M` untuk *Jitter* dan *Packet Loss*). Ringkasan rata-rata otomatis dari `scripts/parse_qos.py` ([tabel-3-qos.md](./tabel-3-qos.md)):
 
-| Skenario | Throughput (Mbps) | Packet Loss (%) | Jitter (ms) | Kategori TIPHON (Loss / Jitter) |
-| :--- | :---: | :---: | :---: | :--- |
-| Skenario 1 — Baseline (Normal) | **31.10** | **45.845** | **0.524** | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
-| Skenario 2 — Background Traffic (East-West, `25M × 2`) | **28.87** | **45.559** | **0.598** | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
-| Skenario 3 — Link Failure (`link s5 s1 down`) | **29.63** | **44.032** | **0.631** | Sangat Buruk (> 25%) / Bagus (≤ 75 ms) |
+| Skenario | Delay (ms) | Throughput (Mbps) | Packet Loss (%) | Jitter (ms) | Kategori TIPHON (Delay / Loss / Jitter) | Kategori ITU-T G.114 (Delay) |
+| :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| Skenario 1 — Baseline (Normal) | **9.574** | **31.10** | **45.845** | **0.524** | Sangat Bagus (< 150 ms) / Sangat Buruk (> 25%) / Bagus (≤ 75 ms) | Sangat Baik (≤ 150 ms) |
+| Skenario 2 — Background Traffic (East-West, `25M × 2`) | **14.059** | **28.87** | **45.559** | **0.598** | Sangat Bagus (< 150 ms) / Sangat Buruk (> 25%) / Bagus (≤ 75 ms) | Sangat Baik (≤ 150 ms) |
+| Skenario 3 — Link Failure (`link s5 s1 down`) | **20.520** | **29.63** | **44.032** | **0.631** | Sangat Bagus (< 150 ms) / Sangat Buruk (> 25%) / Bagus (≤ 75 ms) | Sangat Baik (≤ 150 ms) |
 
 ### Statistik Deskriptif & Rincian Per-Run (`results/raw/`)
 
@@ -46,8 +46,12 @@ Pengujian dilakukan **dalam 1 sesi VM Ubuntu terpadu (`2026-12-21 09:09–09:41`
 | **Jitter UDP (ms)** — S1 Baseline | 0.592 | 0.477 | 0.502 | **0.524** | 0.502 | 0.060 | 11.6% |
 | **Jitter UDP (ms)** — S2 Background | 0.572 | 0.709 | 0.512 | **0.598** | 0.572 | 0.101 | 16.9% |
 | **Jitter UDP (ms)** — S3 Link Failure | 0.751 | 0.609 | 0.533 | **0.631** | 0.609 | 0.111 | 17.5% |
+| **Delay One-Way (`ping`, ms)** — S1 Baseline | 12.223 *(RTT 24.446)* | 8.273 *(RTT 16.546)* | 8.227 *(RTT 16.454)* | **9.574** | 8.273 | 2.294 | 24.0% |
+| **Delay One-Way (`ping`, ms)** — S2 Background | 13.425 *(RTT 26.849)* | 15.761 *(RTT 31.523)* | 12.992 *(RTT 25.985)* | **14.059** | 13.425 | 1.490 | 10.6% |
+| **Delay One-Way (`ping`, ms)** — S3 Link Failure | 35.644 *(RTT 71.287)* | 13.200 *(RTT 26.400)* | 12.715 *(RTT 25.430)* | **20.520** | 13.200 | 13.100 | 63.8% |
 
 - **Visualisasi Grafik 300 DPI** (`results/processed/`):
+  - Delay One-Way (`ping`): [grafik_delay.png](../results/processed/grafik_delay.png) *(analisis rinci di [analisis-delay-ping.md](./analisis-delay-ping.md))*
   - Throughput TCP: [grafik_throughput.png](../results/processed/grafik_throughput.png)
   - Packet Loss UDP: [grafik_packet_loss.png](../results/processed/grafik_packet_loss.png)
   - Jitter UDP: [grafik_jitter.png](../results/processed/grafik_jitter.png)
@@ -60,9 +64,11 @@ Pengujian dilakukan **dalam 1 sesi VM Ubuntu terpadu (`2026-12-21 09:09–09:41`
    - **Throughput TCP**: Skenario 1 (`31.10 Mbps`) → Skenario 2 (`28.87 Mbps`, **turun 7,18%**, retransmisi TCP naik dari rata-rata **1,3** menjadi **7,3**) → Skenario 3 pasca-failover (`29.63 Mbps`, hanya **turun 4,72%** dibanding S1 atau **pulih 95,3%**, dan **naik 2,66%** dibanding S2). Urutan ini konsisten secara teoritis (**S1 > S3 > S2**).
    - **Jitter UDP**: Skenario 1 (`0.524 ms`) → Skenario 2 (`0.598 ms`, **naik 14,13%**) → Skenario 3 (`0.631 ms`, **naik 20,50%** dibanding S1 dan **naik 5,58%** dibanding S2). Kenaikan berlangsung gradual dan monotonik tanpa lonjakan ekstrem, menandakan kestabilan antrean di seluruh skenario.
    - **Packet Loss UDP**: Skenario 1 (`45.845%`) → Skenario 2 (`45.559%`, **turun 0,286 poin persentase**) → Skenario 3 (`44.032%`, **turun 1,813 poin persentase** dibanding S1). Selisih antar-skenario sangat tipis dengan koefisien variasi (*CV*) sangat rapat (**4,0%–8,8%**).
+   - **Delay One-Way (`ping -c 20 -i 0.2`, `0% loss`)**: Skenario 1 (`9.574 ms`) → Skenario 2 (`14.059 ms`, **naik 46,85%** akibat *queuing* trafik latar) → Skenario 3 (`20.520 ms`, **naik 114,33%** vs S1 dan **naik 45,95%** vs S2 akibat fase transien pasca-*failover* pada R1 `35.644 ms`, sebelum kembali stabil di `12.715–13.200 ms` pada R2–R3).
 
-2. **Pemetaan terhadap Standar ETSI TS 101 329-5 (TIPHON)**  
-   Mengacu kategori **ETSI TS 101 329-5 (TIPHON)** *(terdaftar di `docs/topology_and_references.md`)*:
+2. **Pemetaan terhadap Standar ETSI TS 101 329-5 (TIPHON) & ITU-T G.114**  
+   Mengacu kategori **ETSI TS 101 329-5 (TIPHON)** dan **ITU-T G.114** *(terdaftar di `docs/topology_and_references.md`)*:
+   - **Delay One-Way**: Ketiga skenario (**`9.574 ms`**, **`14.059 ms`**, **`20.520 ms`**) seluruhnya berada jauh di bawah ambang `150 ms` sehingga masuk kategori **Sangat Bagus (< 150 ms)** menurut **ETSI TIPHON** dan **Sangat Baik (≤ 150 ms)** menurut **ITU-T G.114**.
    - **Jitter**: Ketiga skenario (**`0.524 ms`**, **`0.598 ms`**, **`0.631 ms`**) seluruhnya berada jauh di bawah batas `75 ms` dan masuk kategori **Bagus (≤ 75 ms)** — sangat stabil dan layak untuk layanan waktu nyata (*real-time*).
    - **Packet Loss**: Ketiga skenario (**`45.845%`**, **`45.559%`**, **`44.032%`**) berada pada kategori **Sangat Buruk (> 25%)**. Nilai *drop* tinggi namun sangat seragam ini tidak disebabkan oleh kegagalan topologi ataupun *loop* STP, melainkan akibat ketidakseimbangan antara laju kirim UDP konstan (`50 Mbps` tanpa mekanisme *congestion control*) dan batas kapasitas pemrosesan efektif VM (dijelaskan pada poin 3).
 

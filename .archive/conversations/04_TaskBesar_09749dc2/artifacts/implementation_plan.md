@@ -1,115 +1,96 @@
-# Rencana Implementasi Paket Lengkap Tahap 2 & Tahap 3 (Siap Push ke GitHub)
+# Rencana Implementasi — Pengujian Delay (`ping`) untuk Skenario 1, 2, dan 3
 
-## Tujuan (*Goal Description*)
+## Goal Description
+Menambahkan dukungan penuh **pengukuran Delay (`ping`, 3× run per skenario)** untuk **Skenario 1 (*Baseline*)**, **Skenario 2 (*Background Traffic* East-West `25M × 2`)**, dan **Skenario 3 (*Link Failure* `link s5 s1 down`)** agar melengkapi 3 metrik `iperf3` yang sudah selesai diambil (`Throughput`, `Packet Loss`, `Jitter`) menjadi **4 metrik QoS lengkap** sesuai standar **ETSI TS 101 329-5 (TIPHON)** dan **ITU-T G.114**.
 
-Sesuai permintaan Anda agar seluruh berkas eksekusi (**Tahap 1 + Tahap 2 + Tahap 3**) sudah tersedia di GitHub sekaligus sehingga di **VM Ubuntu** Anda cukup melakukan **satu kali `git pull`** dan tinggal mengikuti urutan perintah terminal langkah demi langkah (termasuk titik pasti kapan harus *screenshot* dan *capture*), rencana ini menyiapkan seluruh kode dan skrip porsi **Anggota 1 + Anggota 2**:
-
-```mermaid
-flowchart LR
-    PULL["VM Ubuntu: git pull<br/>(Sekali Saja)"]
-    S1["Tahap 1 (Sudah di GitHub)<br/>bash scripts/setup_vm_ubuntu.sh"]
-    S2["Tahap 2 (Disiapkan Sekarang)<br/>start_pox_stp.sh + custom_topo.py<br/>pingall, dump-flows & tshark pcap"]
-    S3["Tahap 3 (Disiapkan Sekarang)<br/>setup_htb_qos.sh (S2B) &<br/>verify_stage3_failover.sh (S3)"]
-    S4["Tahap 4 (Setelah Log VM Masuk)<br/>Kunci Tabel II + Tulis<br/>Bab III.A, III.B & IV.A"]
-
-    PULL --> S1 --> S2 --> S3 --> S4
-```
+Pengujian *delay* dirancang agar **dapat dijalankan dalam 1 sesi VM baru (~3–5 menit) secara mandiri** tanpa perlu mengulang 18 *run* `iperf3` yang datanya sudah terverifikasi di `results/raw/`.
 
 ---
 
-## Keputusan Teknis Penting (Anti-Bug di VM Ubuntu)
+## User Review Required
 
 > [!IMPORTANT]
-> 1. **Penomoran Port Deterministik di `topology/custom_topo.py`**:
->    Setiap link Spine–Leaf dan Leaf–Host dipasang dengan `port1` & `port2` eksplisit agar port OVS selalu identik di semua VM:
->    - Leaf `s5`, `s6`, `s7`: `eth1..eth4` → `s1..s4` (Spine); `eth5`, `eth6` → 2 host lokal.
->    - Spine `s1..s4`: `eth1..eth3` → `s5`, `s6`, `s7` (Leaf).
->    - Karena `s1` (`DPID 1`) secara deterministik selalu menjadi *Root Bridge* POX STP, jalur aktif `h1 → h5` dan `h2 → h6` selalu melewati **`s5-eth1 → s1-eth3 → s7-eth1`**.
-> 2. **Pencegahan *Stale Flow* Saat Link Failure (`controller/pox_leafspine_stp.py`)**:
->    Di POX `forwarding.l2_learning`, flow unicast standar memiliki `idle_timeout=10s` dan `hard_timeout=30s`. Tanpa *flush*, saat `link s5 s1 down`, `ping -i 0.2` dapat tersendat hingga 30 detik. Modul ringan `controller/pox_leafspine_stp.py` mendengarkan event `LinkEvent(removed=True)` / `PortStatus` untuk langsung membersihkan *stale flow* IPv4/ARP (tanpa menyentuh LLDP discovery `0x88cc`), sehingga *STP failover* pulih cepat dan bersih!
-> 3. **OVS HTB QoS pada OpenFlow 1.0 (`enqueue`)**:
->    Pada Skenario 2B, `controller/setup_htb_qos.sh` memasang antrean `linux-htb` (`max-rate=100 Mbps`) di port bottleneck aktif (`s5-eth1`, `s1-eth3`, `s7-eth1`, `s1-eth1`) dengan aturan OpenFlow 1.0 `priority=50000` (di atas default `l2_learning` `32768`, hanya mencocokkan IPv4 agar ARP/LLDP/STP tidak terganggu):
->    - **Queue 1 (Prioritas — `h1 ↔ h5`)**: `min-rate=75 Mbps`, `max-rate=100 Mbps`.
->    - **Queue 2 (Background — `h2 ↔ h6`)**: `min-rate=10 Mbps`, `max-rate=25 Mbps`.
-> 4. **Anti-Fabrikasi Tahap 4**:
->    Naskah final **Tabel II, Bab III.B, dan Bab IV.A** baru diisi angka dan analisis *flow table* **setelah** Anda menjalankan Tahap 1–3 di VM dan mengirim/push log nyata (`vm_env_info.txt`, `flow_table.txt`, `htb_qos_status.txt`).
+> **Keputusan Metode Nilai Delay di Tabel III & Grafik**
+> Perintah `ping` menghasilkan **RTT (*Round-Trip Time*)**, sedangkan standar **ETSI TIPHON** dan **ITU-T G.114** menggunakan **One-Way Delay** (`Delay = RTT_avg / 2` pada jalur simetris Leaf-Spine 4×3).
+> - Rencana ini memakai **`Delay = RTT_avg / 2` (ms)** sebagai kolom utama di **Tabel III** dan **`grafik_delay.png`**, sembari tetap menyimpan **`rtt_avg_ms`** di `rekap_qos.csv` dan rincian audit per-run di `report/tabel-3-qos.md` agar transparan saat ditanya dosen.
+> - **Silakan beri tahu jika Anda lebih ingin menampilkan nilai `RTT avg` langsung** (tanpa dibagi 2) di Tabel III.
+
+> [!NOTE]
+> **Sinkronisasi Aturan 3 Metrik → 4 Metrik**
+> Sebelumnya `GEMINI.md` dan `README.md` mengunci 3 metrik QoS (*tanpa kolom Delay*). Dengan penambahan pengujian *delay* ini, keduanya akan diperbarui menjadi **4 metrik QoS (`Delay`, `Throughput`, `Packet Loss`, `Jitter`)** dengan evaluasi **ETSI TIPHON & ITU-T G.114**. Dokumen analisis Bab IV/V (`report/analisis-qos-bab4.md`, `report/analisis-lengkap-keseluruhan.md`) **tidak** akan diisi angka perkiraan — baru diperbarui setelah 9 file `*_ping_run1..3.txt` nyata dari VM tersedia.
 
 ---
 
-## Proposed Changes (Paket Lengkap Tahap 2, Tahap 3 & Runbook VM)
+## Proposed Changes
 
-### 1. Tahap 2 — Topologi Mininet, POX STP Controller & Skrip Bukti Konektivitas
+### 1. Panduan Eksekusi VM Ubuntu (Manual `mininet>` + `| tee`)
 
-#### [NEW] topology/custom_topo.py
-Skrip Mininet **Leaf-Spine 4 Spine × 3 Leaf (7 Switch, 12 Link, 6 Host)** sinkron 100% dengan [tabel-1-pemetaan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-1-pemetaan.md) dan [gbr2_rancangan.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/gbr2_rancangan.png):
-- `OVSSwitch` dengan `protocols='OpenFlow10'` dan `failMode='secure'` (mencegah *broadcast storm* saat startup sebelum POX terhubung).
-- `RemoteController('c0', ip='127.0.0.1', port=6633)`.
-- 4 Spine (`s1..s4`, DPID `0000000000000001..4`), 3 Leaf (`s5..s7`, DPID `0000000000000005..7`), 6 Host (`h1..h6`, IP `10.0.0.1/24..6/24`, MAC `00:00:00:00:00:01..06`).
-- 12 Fabric Links `TCLink(bw=100, delay='2ms')` + 6 Access Links `TCLink(bw=100, delay='1ms')` dengan nomor port eksplisit.
-- Mencetak panduan singkat di layar tepat sebelum masuk prompt `mininet>` serta mengekspor `topos = {'leafspine': ..., 'custom': ...}`.
+#### [MODIFY] [vm_execution_runbook.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/docs/vm_execution_runbook.md)
+Menambahkan seksi **Tahap 3C — Pengambilan Data Pengukuran Delay (`ping`, 3 Skenario × 3 Run)** tepat setelah Tahap 3B, yang dapat langsung dijalankan di VM Ubuntu tanpa mengulang tes `iperf3`:
+- **Parameter baku `ping`**: `h1 ping -c 20 -i 0.2 10.0.0.5` (20 paket ICMP, interval `0,2 s` ≈ `4 s` per run → 60 sampel per skenario, cukup cepat untuk berjalan di dalam durasi beban latar `18 s` pada Skenario 2).
+- **Format file keluaran** (`9` file di `results/raw/`):
+  - Skenario 1: `results/raw/baseline_ping_run{1..3}.txt`
+  - Skenario 2 (dengan beban latar `h2 → h6` & `h3 → h4` UDP **`-b 25M -t 18`**, identik dengan Skenario 2 `iperf3`): `results/raw/bg_traffic_ping_run{1..3}.txt`
+  - Skenario 3 (pasca `link s5 s1 down`, tunggu ~32 s, `ip neigh flush all`, verifikasi `ping -c 4` 0% loss): `results/raw/link_failure_ping_run{1..3}.txt`
+- Memperbarui **Tahap 4** & **Langkah Akhir** agar mencantumkan `grafik_delay.png` (4 grafik 300 DPI) dan 9 file `*_ping_run1..3.txt`.
 
-#### [NEW] controller/pox_leafspine_stp.py
-Modul ekstensi POX ringan (~65 baris, terdokumentasi penuh untuk bahan Bab III.B & Q&A dosen):
-- Mencatat switch `s1..s7` yang terhubung ke controller POX.
-- Mendengarkan `openflow_discovery` (`LinkEvent`) & `PortStatus` untuk melakukan *auto-flush* entri IPv4/ARP usang saat link putus (`link s5 s1 down`) tanpa menghapus aturan LLDP `0x88cc`.
+---
 
-#### [NEW] controller/start_pox_stp.sh
-Skrip *launcher* siap jalan di **Terminal 1** (LF murni, mode `+x`):
-- Mengecek keberadaan `/usr/local/bin/pox` dan port `6633`.
-- Menjalankan:
-  ```bash
-  PYTHONPATH="${REPO_ROOT}/controller:${PYTHONPATH:-}" exec pox \
-      log.level --INFO \
-      openflow.discovery --eat-early-packets \
-      openflow.spanning_tree --no-flood --hold-down \
-      forwarding.l2_learning \
-      pox_leafspine_stp
+### 2. Parser QoS & Generator Tabel III (`4 Metrik + Graceful Fallback`)
+
+#### [MODIFY] [parse_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/parse_qos.py)
+- Menambahkan regex parser RTT `ping` Linux (`iputils-ping`):
+  ```python
+  RTT_RE = re.compile(
+      r'(?:rtt|round-trip)\s+min/avg/max/(?:mdev|stddev)\s*=\s*'
+      r'([0-9.]+)/([0-9.]+)/([0-9.]+)/([0-9.]+)\s*ms',
+      re.IGNORECASE,
+  )
   ```
-
-#### [NEW] scripts/capture_stage2_evidence.sh
-Skrip otomatisasi bukti **Tahap 2** untuk **Terminal 3** (LF murni, mode `+x`):
-- Mode `pcap` (`bash scripts/capture_stage2_evidence.sh pcap`): Menjalankan `sudo tshark -i lo -f "tcp port 6633" -a duration:25 -w results/raw/openflow_capture.pcap` saat Anda menjalankan `pingall`, lalu menampilkan ringkasan paket OpenFlow (`OFPT_PACKET_IN`, `OFPT_FLOW_MOD`, dll.).
-- Mode `flows` (`bash scripts/capture_stage2_evidence.sh flows`): Menyimpan `ovs-vsctl show` dan `sudo ovs-ofctl -O OpenFlow10 dump-flows` untuk seluruh `s1..s7` ke `results/raw/flow_table.txt`, lalu menampilkan ringkasan bersih `s5` (Leaf-1) & `s1` (Spine-1) di layar siap untuk **screenshot `diagrams/dump_flows.png`**.
-
----
-
-### 2. Tahap 3 — Konfigurasi OVS HTB QoS (Skenario 2B) & Verifikasi Link Failure (Skenario 3)
-
-#### [NEW] controller/setup_htb_qos.sh
-Skrip konfigurasi antrean **OVS `linux-htb`** + aturan OpenFlow 1.0 `enqueue` untuk **Skenario 2B** (LF murni, mode `+x`):
-- Memasang QoS HTB (`max-rate=100000000`) & 3 Queue (`q0` default, `q1` prioritas 75–100 Mbps, `q2` background 10–25 Mbps) pada `s5-eth1`, `s1-eth3`, `s7-eth1`, `s1-eth1`.
-- Memasang aturan `ovs-ofctl -O OpenFlow10 add-flow` (`priority=50000`) untuk mengarahkan `10.0.0.1 ↔ 10.0.0.5` ke `Queue 1` dan `10.0.0.2 ↔ 10.0.0.6` ke `Queue 2`.
-- Menyimpan bukti konfigurasi (`list qos`, `list queue`, `dump-flows s5` & `s1`) ke `results/raw/htb_qos_status.txt` dan menampilkan ringkasannya siap untuk **screenshot `diagrams/ovs_htb_qos.png`**.
-
-#### [NEW] controller/teardown_htb_qos.sh
-Skrip pembersihan antrean OVS HTB & aturan `enqueue` `priority=50000` (LF murni, mode `+x`) untuk mengembalikan jaringan ke kondisi tanpa QoS secara bersih sebelum masuk ke Skenario 3.
-
-#### [NEW] scripts/verify_stage3_failover.sh
-Skrip bantu verifikasi **Skenario 3 (`link s5 s1 down`)** di **Terminal 3** (LF murni, mode `+x`):
-- Merekam status port OVS (`s5`, `s1`, `s2`) dan *flow table* pasca-pemutusan link ke `results/raw/stp_failover_verify.txt` guna membuktikan trafik berhasil berpindah ke jalur Spine cadangan (`s2`).
+- Menambahkan fungsi `parse_ping_log(path)` yang mengekstrak `rtt_avg_ms`, menghitung `delay_ms = rtt_avg_ms / 2.0`, dan memvalidasi log tidak `100% packet loss`.
+- Menambahkan klasifikasi standar:
+  - `tiphon_delay_grade(delay_ms)` (**ETSI TS 101 329-5**: `< 150 ms` Sangat Bagus, `150–300 ms` Bagus, `300–450 ms` Sedang, `> 450 ms` Buruk).
+  - `itut_delay_grade(delay_ms)` (**ITU-T G.114**: `≤ 150 ms` Sangat Baik, `≤ 400 ms` Dapat Diterima, `> 400 ms` Tidak Dapat Diterima).
+- Menambahkan kolom `delay_ms`, `rtt_avg_ms`, `kategori_delay_tiphon`, dan `kategori_delay_itut` ke `results/processed/rekap_qos.csv` dan kolom **`Delay (ms)`** ke `report/tabel-3-qos.md`.
+- **Backward-compatible / non-blocking**: Apabila 9 file `*_ping_run1..3.txt` belum diambil di VM, `parse_qos.py` tetap sukses berjalan dengan kolom delay bernilai kosong (`-` di Markdown) dan menampilkan pesan `[INFO]` agar pipeline 3 metrik yang sudah ada tidak patah.
 
 ---
 
-### 3. Panduan Eksekusi Step-by-Step di VM & Log AI
+### 3. Generator Grafik 300 DPI (`4 Grafik`)
 
-#### [NEW] docs/vm_execution_runbook.md
-Buku panduan praktis (*copy-paste runbook*) untuk Anda jalankan langsung dari **Tahap 1 → Tahap 2 → Tahap 3** di VM Ubuntu (pengaturan Terminal 1, Terminal 2, Terminal 3, jeda waktu konvergensi STP, tanda penanda tepat **kapan harus ambil screenshot**, serta perintah `git push` balik hasil log ke GitHub).
+#### [MODIFY] [plot_qos.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/plot_qos.py)
+- Menambahkan definisi grafik ke-4:
+  - **`results/processed/grafik_delay.png`** — judul `'Delay (One-Way) Rata-Rata per Skenario (±1 SD)'`, sumbu-Y `'Delay (ms)'`, warna `#059669` (hijau emerald), format 3 angka desimal koma ID (`{:.3f}`).
+- Menambahkan perhitungan simpangan baku `±1 SD` untuk `delay_ms` dari `results/raw/<skenario>_ping_run*.txt` (`rtt_avg / 2.0`) di fungsi `compute_raw_sds()`.
+- **Graceful**: Jika kolom `delay_ms` pada `rekap_qos.csv` masih kosong (belum ada log `ping` dari VM), `plot_qos.py` tetap membuat 3 grafik utama tanpa error dan mencetak `[INFO] Melewati grafik_delay.png (data delay belum tersedia)`.
 
-#### [MODIFY] report/ai-usage-log.md
-Menambahkan 1 baris pencatatan aktivitas pembuatan skrip Tahap 2, Tahap 3, dan Runbook VM untuk bahan **Lampiran C**.
+---
+
+### 4. Sinkronisasi Aturan Workspace & Dokumentasi Utama
+
+#### [MODIFY] [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md)
+- Memperbarui poin 2 pada Bagian 3 (*Prinsip Non-1:1 Differentiation*) dari 3 metrik QoS (*tanpa kolom Delay*) menjadi **4 metrik QoS empiris terukur** (`Delay` via `ping`, `Throughput` via `iperf3` TCP, `Jitter` & `Packet Loss` via `iperf3 -u` UDP; minimal 3× run/skenario) berbasis standar **ITU-T G.114 & ETSI TS 101 329-5 (TIPHON)**.
+
+#### [MODIFY] [README.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/README.md)
+- Memperbarui Bagian 2 poin 3 (*Pengukuran Parameter QoS*) dan Bagian 4 (*Checklist Pengumpulan Akhir*) agar mencantumkan `ping` untuk **Delay**, 4 grafik QoS, serta standar **ITU-T G.114 & ETSI TS 101 329-5 (TIPHON)**.
 
 ---
 
 ## Verification Plan
 
-### 1. Automated Verification di Host Windows (Sebelum Push ke GitHub)
-- Memastikan seluruh skrip `.sh` dan `.py` baru bebas karakter `CR` (`0x0D`) dan bebas `UTF-8 BOM` (`CR_Count=0, Has_BOM=False`).
-- Memeriksa sintaks Python `topology/custom_topo.py` dan `controller/pox_leafspine_stp.py` (jika `python` tersedia di Windows; atau validasi struktur AST/regex + pengecekan kelengkapan `dpid`, `protocols='OpenFlow10'`, port `6633`, 7 switch, 12 link fabric, 6 link access).
-- Memastikan seluruh berkas `.sh` memiliki mode executable `100755` (`git update-index --chmod=+x`), lalu commit & push bersih ke `origin/main`.
+### Automated Tests (Di Host Windows / VM Ubuntu)
+1. **Validasi Sintaks & Logika Parser/Plotter**:
+   - Memeriksa tidak ada syntax error atau broken regex pada `scripts/parse_qos.py` dan `scripts/plot_qos.py`, serta memastikan line ending **LF** tanpa BOM tetap terjaga.
+   - Uji *backward compatibility* terhadap data `results/raw/` saat ini (sebelum 9 file `*_ping_run*.txt` ada) dan uji unit dengan log `ping` sintetis sementara di folder scratch (bukan di `results/raw/`) untuk memastikan `parse_ping_log()`, `tiphon_delay_grade()`, `itut_delay_grade()`, dan `compute_raw_sds()` menghasilkan angka yang akurat.
+2. **Validasi Format Runbook**:
+   - Memastikan ke-9 nama file `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt` pada `docs/vm_execution_runbook.md` 100% cocok dengan pola regex `parse_qos.py`.
 
-### 2. Manual Verification di VM Ubuntu (Oleh Anda — Cukup 1× `git pull`)
-Setelah di-push, Anda cukup menjalankan `git pull` sekali di VM Ubuntu, lalu mengikuti panduan urut pada `docs/vm_execution_runbook.md`:
-1. **Tahap 1**: `bash scripts/setup_vm_ubuntu.sh` → verifikasi `[OK]` & `results/raw/vm_env_info.txt`.
-2. **Tahap 2**: Terminal 1 (`bash controller/start_pox_stp.sh`), Terminal 2 (`sudo python3 topology/custom_topo.py` → tunggu 20 detik → `pingall` 0% dropped), Terminal 3 (`capture_stage2_evidence.sh pcap` & `flows`) → ambil **2 screenshot wajib** (`pingall.png`, `dump_flows.png`).
-3. **Tahap 3**: Uji `controller/setup_htb_qos.sh` → tes cepat `iperf3` → `teardown_htb_qos.sh`, lalu uji `link s5 s1 down` + `verify_stage3_failover.sh`.
-4. **Push hasil log & screenshot dari VM** → kita langsung masuk **Tahap 4** (kunci Tabel II & susun naskah Bab III.A, III.B, IV.A berbasis data nyata).
+### Manual Verification (Oleh Pengguna di VM Ubuntu Setelah Rencana Dieksekusi)
+1. Jalankan `git pull` di VM Ubuntu (jika sudah di-push) lalu ikuti **Tahap 3C** di `docs/vm_execution_runbook.md` untuk menghasilkan 9 file `results/raw/*_ping_run1..3.txt`.
+2. Jalankan:
+   ```bash
+   sudo chown -R "$USER:$USER" results/
+   python3 scripts/parse_qos.py
+   python3 scripts/plot_qos.py
+   ```
+3. Pastikan `report/tabel-3-qos.md` memuat 4 kolom metrik (`Delay`, `Throughput`, `Packet Loss`, `Jitter`) dan `results/processed/grafik_delay.png` (300 DPI) terbentuk dengan rapi.

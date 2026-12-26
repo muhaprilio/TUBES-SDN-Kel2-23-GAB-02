@@ -1,8 +1,8 @@
-# Topologi&Analysis — Diagram Leaf-Spine, Integrasi Retake 2026-12-21 & Analisis QoS
+# Topologi&Analysis — Diagram Leaf-Spine, Integrasi Retake 2026-12-21, Analisis Delay 2026-12-26 & Finalisasi v4
 
 - **Conversation ID**: `cd1a0d20-4dc3-4426-af56-5d1035ee913a`
 - **Created**: `2026-12-04T02:48:13Z`
-- **Last Updated**: `2026-12-21T03:16:16Z`
+- **Last Updated**: `2026-12-26T03:24:49Z`
 
 ---
 
@@ -1120,5 +1120,258 @@ Berikut pemilahan folder yang paling utama untuk dibagikan ke rekan tim (khususn
 ### Saran Praktis Pengiriman
 - **Untuk Google Drive** *(paling praktis bagi rekan yang mengerjakan Word/PPT)*: unggah **`report/`**, **`results/`**, **`diagrams/`**, **`docs/`**, **`topology/`**, **`controller/`**, **`scripts/`**, dan **`references/`** (kecualikan `.archive/`, `.agent/`, `.git/`).
 - **Untuk GitHub**: tambahkan `.archive/` ke `.gitignore` (atau cukup `git add` folder utama saja tanpa `.archive/`) sebelum `git commit` & `git push`, agar repo tetap ringan dan rekan yang `git pull` langsung menerima data bersih sesi `2026-12-21`.
+
+---
+
+## User (2026-12-21T03:32:29Z)
+
+analisis dari data yang terbaru
+
+---
+
+## Assistant (2026-12-21T03:32:29Z)
+
+Berikut analisis lengkap dari dataset resmi terbaru sesi **`2026-12-21`** ([rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv), [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md), dan [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md)):
+
+---
+
+## 1. Ringkasan Data & Statistik Deskriptif
+
+| Skenario | Throughput TCP (Mbps) *(Mean / Med / SD)* | Retr TCP *(Rata-rata)* | Jitter UDP (ms) *(Mean / Med / SD)* | Packet Loss UDP (%) *(Mean / Med / SD / CV)* | Kategori ETSI TIPHON *(Loss / Jitter)* |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **S1 — Baseline** | **31.10** *(27.90 / 8.94)* | `1,3` *(0, 0, 4)* | **0.524** *(0.502 / 0.060)* | **45.845** *(45.30 / 1.82 / 4,0%)* | Sangat Buruk (> 25%) / **Bagus** (≤ 75 ms) |
+| **S2 — Background (`25M×2`)** | **28.87** *(30.20 / 2.94)* | **`7,3`** *(8, 3, 11)* | **0.598** *(0.572 / 0.101)* | **45.559** *(44.34 / 3.61 / 7,9%)* | Sangat Buruk (> 25%) / **Bagus** (≤ 75 ms) |
+| **S3 — Link Failure (`s5–s1`)** | **29.63** *(26.40 / 9.76)* | `2,0` *(0, 4, 2)* | **0.631** *(0.609 / 0.111)* | **44.032** *(44.32 / 3.89 / 8,8%)* | Sangat Buruk (> 25%) / **Bagus** (≤ 75 ms) |
+
+---
+
+## 2. Bedah Teknis Per Parameter
+
+### A. Throughput TCP — Urutan 100% Logis Sesuai Teori (`S1 > S3 > S2`)
+- **Baseline → Background Traffic (`31.10 → 28.87 Mbps`, turun `7,18%`)**:
+  - Ketika dua aliran latar aktif (`h2 → h6` & `h3 → h4`, masing-masing UDP `25 Mbps`), rata-rata retransmisi TCP melonjak lebih dari **5× lipat** (`1,3` → `7,3` segmen).
+  - Hal ini dipicu oleh gabungan: (1) persaingan antrean pada *shared fabric path* `s5–s1–s7` bersama aliran `h2 → h6` (`25 Mbps`), dan (2) tambahan beban pemrosesan switch OVS / penjadwalan vCPU dari aliran *intra-Leaf* lokal `h3 → h4` (`25 Mbps`) di `s6`.
+  - Penurunan `7,18%` relatif moderat (tidak sampai jatuh drastis) karena beban total pada link *fabric* `s5–s1–s7` masih berada di bawah batas *s
+<truncated 2891 bytes>
+a run S2 benar-benar memiliki trafik latar aktif (`h2` & `h3` `-t 20`), sehingga tidak ada lagi anomali Run 1 kosong.
+3. **Tren Grafik Rapi & Dapat Dipertanggungjawabkan**: Grafik Throughput (`31.10 > 29.63 > 28.87`) dan Grafik Jitter (`0.524 < 0.598 < 0.631`) kini langsung terbaca jelas tanpa ketindas skala *outlier*.
+
+---
+
+## 4. Antisipasi 3 Pertanyaan Paling Mungkin dari Dosen saat Q&A
+
+1. **"Kenapa Packet Loss Baseline saja sudah 45,8% (Sangat Buruk)?"**
+   - *Jawaban*: Karena pada emulasi *single-VM* VirtualBox (`4 vCPU`, `6 GiB RAM`), kapasitas efektif *forwarding* OVS + `TCLink` di sesi uji berada di ~26–31 Mbps (terbukti dari TCP Baseline yang juga berada di `31.10 Mbps`). Ketika UDP diuji dengan *offered load* `50 Mbps` tanpa *congestion control*, selisih ~23 Mbps (~45%) otomatis ter-*drop* di buffer penerima. Hal ini dikonfirmasi oleh kestabilan *jitter* (`0.524 ms`, Bagus) dan rendahnya variasi antar-run (`CV 4,0%`).
+2. **"Kenapa Throughput Skenario 3 (Link Failure) bisa hampir sama dengan Baseline (95,3%)?"**
+   - *Jawaban*: Pertama, pengukuran `iperf3` Skenario 3 dilakukan pada kondisi *post-failover steady-state* setelah konvergensi STP POX selesai (~30 detik *hard_timeout* + `ping 0% loss`). Kedua, arsitektur **Leaf-Spine 4×3** bersifat simetris penuh—jalur cadangan `s5 → s2 → s7` punya jumlah hop (`2 hop`) dan kapasitas `TCLink` (`100 Mbps, 2 ms`) yang identik dengan jalur awal `s5 → s1 → s7`, sehingga tidak ada degradasi kapasitas permanen.
+3. **"Kenapa penurunan Throughput pada Skenario 2 hanya 7,18%?"**
+   - *Jawaban*: Karena beban latar diturunkan ke `25M × 2` agar paket kontrol LLDP POX tidak ikut terbuang (saat percobaan awal `70M × 2`, STP sempat memutus port). Selain itu, pada topologi 4×3 hanya `h2 → h6` (`25 Mbps`) yang berbagi link *fabric* `s5–s1–s7` dengan `h1 → h5`, sedangkan `h3 → h4` adalah trafik lokal *intra-Leaf* di `s6`—namun efek kepadatannya tetap nyata terlihat dari lonjakan *retransmission* TCP (`1,3` → `7,3`) dan kenaikan *jitter* (`+14,13%`).
+
+---
+
+## User (2026-12-21T03:34:58Z)
+
+analisis per skenario
+
+---
+
+## Assistant (2026-12-21T03:34:59Z)
+
+Berikut analisis detail **per skenario** berdasarkan ke-18 log mentah sesi `2026-12-21` (`results/raw/`) dan [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md):
+
+---
+
+### 1. Skenario 1 — Baseline / Normal (`h1 → h5`, jalur `s5 → s1 → s7`)
+- **Hasil Rata-Rata**: Throughput **`31.10 Mbps`** | Packet Loss **`45.845%`** (*Sangat Buruk > 25%*) | Jitter **`0.524 ms`** (*Bagus ≤ 75 ms*) | Retransmisi TCP rata-rata **`1,3`**.
+- **Perilaku Per-Run**:
+  - **Run 1**: TCP `27.90 Mbps` (`0 Retr`, `Cwnd` naik mulus `246 KB → 2.61 MB`); UDP receiver `26.4 Mbps`, Loss `45.297%`, Jitter `0.592 ms`.
+  - **Run 2**: TCP terbaik **`41.20 Mbps`** (`0 Retr`, sempat menyentuh `79.6 Mbps` di detik awal); UDP receiver `26.8 Mbps`, Loss `44.365%`, Jitter paling rendah **`0.477 ms`**.
+  - **Run 3**: TCP `24.20 Mbps` (`4 Retr`, `Cwnd` tertahan di `1.17 MB`); UDP receiver `25.1 Mbps`, Loss `47.872%`, Jitter `0.502 ms`.
+- **Kesimpulan Skenario 1**:
+  - Mencatat **Throughput tertinggi (`31.10 Mbps`)** dan **Jitter terendah (`0.524 ms`)** di antara ketiga skenario, dengan `0 Retr` pada Run 1–2 yang membuktikan jalur `s5–s1–s7` bersih dari kongesti antrean.
+  - Plafon receiver TCP (~24–41 Mbps) yang sejajar dengan receiver UDP (~25–27 Mbps) menjadi acuan *baseline* batas pemrosesan efektif *single-VM VirtualBox* pada sesi ini; karena UDP memaksa kirim `50 Mbps` tanpa *congestion control*, ~45,8% datagram terbuang secara sangat konsisten (`CV = 4,0%`).
+
+---
+
+### 2. Skenario 2 — Background Traffic *East-West* (`h1 → h5` + paralel `h2 → h6` & `h3 → h4` @ `25M`)
+- **Hasil Rata-Rata**: Throughput **`28.87 Mbps`** (**-7,18%** vs S1) | Packet Loss **`45.559%`** (*Sangat Buruk > 25%*) | Jitter **`0.598 ms`** (**+14,13%** vs S1 — *Bagus ≤ 75 ms*) | Retransmisi TCP rata-rata **`7,3`**.
+- **Perilaku Per-Run**:
+  - **Run 1**: TCP `30.90 Mbps` dengan **`8 Retr`** (tersebar di detik 0–1, 3–4, 5–6, 9–10; `Cwnd` tertekan kecil di `170–376 KB`); UDP receiver `26.9 Mbps`, Los
+<truncated 1037 bytes>
+erukur tanpa menyebabkan putusnya kanal kontrol LLDP POX.
+
+---
+
+### 3. Skenario 3 — Link Failure (`link s5 s1 down`, pasca-failover via `s2`)
+- **Hasil Rata-Rata**: Throughput **`29.63 Mbps`** (**pulih 95,3%** vs S1 / `-4,72%`, dan `+2,66%` vs S2) | Packet Loss **`44.032%`** (*Sangat Buruk > 25%*) | Jitter **`0.631 ms`** (**+20,50%** vs S1 — *Bagus ≤ 75 ms*) | Retransmisi TCP rata-rata **`2,0`**.
+- **Verifikasi Pemulihan (*Failover*)**: Setelah `link s5 s1 down` (port `s5-eth1` menjadi `PORT_DOWN/LINK_DOWN`) dan konvergensi STP + `ip neigh flush all`, `h1 ping -c 4 10.0.0.5` mencapai **`0% packet loss`** (`RTT avg 56,029 ms`) melalui Spine cadangan `s2` ([s3_link_failure_ping_recovery.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/qos/s3_link_failure_ping_recovery.png)).
+- **Perilaku Per-Run (*Post-Failover Steady-State*)**:
+  - **Run 1**: TCP `26.40 Mbps` (`0 Retr`, mulai lambat `17.8–19.8 Mbps` di 3 detik awal lalu melonjak hingga `63.3 Mbps`); UDP receiver **`28.8 Mbps`** *(tertinggi)*, Loss **`40.009%`** *(terendah)*, Jitter `0.751 ms` *(adaptasi awal pasca-pindah jalur)*.
+  - **Run 2**: TCP pulih ke **`40.60 Mbps`** (`4 Retr`, stabil `52–63 Mbps` pada detik 9–15 — hampir identik dengan puncak S1 Run 2 `41.20 Mbps`); UDP receiver `26.8 Mbps`, Loss `44.315%`, Jitter membaik ke `0.609 ms`.
+  - **Run 3**: TCP `21.90 Mbps` (`2 Retr`, `Cwnd` naik bertahap `86.3 KB → 1.37 MB`); UDP receiver `25.4 Mbps`, Loss `47.772%`, Jitter makin stabil di **`0.533 ms`**.
+- **Kesimpulan Skenario 3**:
+  - Membuktikan efektivitas redundansi **4 Spine simetris** pada topologi Leaf-Spine 4×3: meskipun 1 jalur Spine utama terputus, jalur cadangan `s5 → s2 → s7` tetap berjarak **2 hop** dengan kapasitas identik (`100 Mbps, 2 ms`).
+  - Setelah konvergensi STP selesai, jaringan kembali menyamai karakteristik Baseline—retransmisi kembali rendah (`2,0`), throughput pulih **95,3%**, dan jitter menurun bertahap dari `0.751 → 0.609 → 0.533 ms` (tetap stabil sub-milidetik dalam kategori **Bagus** TIPHON).
+
+---
+
+## User (2026-12-21T03:36:06Z)
+
+analisis komparasi dari tiap hasil skenario
+
+---
+
+## Assistant (2026-12-21T03:36:07Z)
+
+Berikut **analisis komparasi antarskenario** berdasarkan dataset resmi sesi `2026-12-21` ([rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv) & [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md)):
+
+---
+
+## 1. Matriks Komparasi Kuantitatif Antarskenario
+
+| Perbandingan | Perubahan Throughput TCP | Perubahan Retransmisi TCP | Perubahan Jitter UDP | Perubahan Packet Loss UDP |
+| :--- | :---: | :---: | :---: | :---: |
+| **S1 (Baseline) → S2 (Background)** | `31.10 → 28.87 Mbps` (**-7,18%**) | `1,3 → 7,3` (**naik 5,5×**) | `0.524 → 0.598 ms` (**+14,13%**) | `45.845% → 45.559%` (**-0,286 pp**) |
+| **S1 (Baseline) → S3 (Link Failure)** | `31.10 → 29.63 Mbps` (**-4,72%**, pulih **95,3%**) | `1,3 → 2,0` (hampir setara) | `0.524 → 0.631 ms` (**+20,50%**) | `45.845% → 44.032%` (**-1,813 pp**) |
+| **S2 (Background) → S3 (Link Failure)** | `28.87 → 29.63 Mbps` (**+2,66%**) | `7,3 → 2,0` (**turun 72,7%**) | `0.598 → 0.631 ms` (**+5,58%**) | `45.559% → 44.032%` (**-1,527 pp**) |
+
+---
+
+## 2. Bedah Komparasi Tiap Pasangan Skenario
+
+### A. Skenario 1 (Baseline) vs Skenario 2 (Background Traffic) — *Dampak Kepadatan Trafik East-West*
+- **Throughput & Retransmisi**: Kehadiran 2 aliran latar UDP (`h2 → h6` & `h3 → h4` @ `25M`) menurunkan throughput TCP sebesar **7,18%** dan memicu lonjakan retransmisi TCP hingga **5,5× lipat** (`1,3` → `7,3`). Ini membuktikan terjadinya persaingan antrean pada *shared fabric path* `s5–s1–s7` (`h2 → h6`) ditambah beban pemrosesan OVS/vCPU dari trafik lokal `h3 → h4` di `s6`.
+- **Jitter**: Naik **+14,13%** (`0.524 → 0.598 ms`) akibat fluktuasi antrean paket saat 3 aliran aktif bersamaan, namun tetap sangat stabil pada kategori **Bagus (≤ 75 ms)** TIPHON.
+- **Packet Loss**: Relatif tidak berubah (`-0,286 pp`, sama-sama di ~45,5–45,8%) karena batas *drop* UDP sudah didominasi sejak Baseline oleh plafon kapasitas pemrosesan *single-VM* (~25–29 Mbps vs *offered load* UDP `50 M
+<truncated 938 bytes>
+ dalam rentang variasi normal antar-run (`SD 1,8%–3,9%`), sehingga secara fungsional kapasitas UDP pasca-failover **setara** dengan Baseline.
+
+### C. Skenario 2 (Background Traffic) vs Skenario 3 (Link Failure) — *Kepadatan Beban vs Pemulihan Jalur*
+- **Throughput & Stabilitas TCP**: Performa TCP pasca-failover pada S3 **lebih baik dibanding S2** (`+2,66%` throughput dan **retransmisi turun 72,7%** dari `7,3` → `2,0`). Artinya, pada topologi Leaf-Spine redundan, **kepadatan trafik paralel yang terus-menerus (S2) lebih menekan performa *steady-state* TCP dibandingkan pemutusan 1 link Spine yang sudah pulih (S3)**.
+- **Jitter**: S3 hanya `+0,033 ms` (`+5,58%`) di atas S2 — perbedaan yang sangat kecil dan keduanya tetap masuk kategori **Bagus (≤ 75 ms)**.
+- **Catatan Transien**: Keunggulan S3 atas S2 berlaku pada fase ***steady-state* pasca-konvergensi**; pada fase sesaat ketika `link s5 s1 down` dieksekusi, S3 tetap memiliki *trade-off* berupa jeda pemulihan (*downtime*) menunggu *hard_timeout* POX (~30 detik) + pembaruan ARP sebelum jalur cadangan `s2` aktif penuh.
+
+---
+
+## 3. Kesimpulan Komparatif Utama (Siap untuk Slide / Bab V)
+
+1. **Peringkat Performa TCP**: **S1 Baseline (`31.10 Mbps`) > S3 Link Failure (`29.63 Mbps`, pulih 95,3%) > S2 Background Traffic (`28.87 Mbps`, -7,18% & Retr 5,5×)** — membuktikan kepadatan trafik *East-West* paling memengaruhi TCP, sementara redundansi 4 Spine memulihkan kapasitas hampir 100% pasca-failover.
+2. **Peringkat Kestabilan Jitter**: **S1 (`0.524 ms`) < S2 (`0.598 ms`) < S3 (`0.631 ms`)** — seluruhnya masuk kategori **Bagus (≤ 75 ms)** ETSI TIPHON, membuktikan variasi antrean tetap sangat terkendali di semua skenario.
+3. **Konsistensi Packet Loss UDP**: Seragam di **44,0%–45,8%** (*Sangat Buruk > 25%* TIPHON, CV ketat `4,0%–8,8%`) pada ketiga skenario, menandakan faktor pembatas utama UDP bukan berasal dari kegagalan topologi/STP, melainkan batas kapasitas PPS emulasi *single-VM VirtualBox* (`4 vCPU`, `5,8 GiB RAM`) terhadap laju kirim konstan `50 Mbps`.
+
+---
+
+## User (2026-12-21T03:37:20Z)
+
+detailed analysis keseluruhan /grill-me
+
+---
+
+> **[System Checkpoint / Compaction]** (2026-12-21T04:00:15Z)
+
+## Assistant (2026-12-21T04:04:18Z)
+
+Dokumen analisis mendalam keseluruhan telah selesai disusun sebagai file terpisah dengan gaya **Hybrid** (narasi akademik formal IEEE siap kutip + tabel & poin teknis terstruktur), sementara [analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md) tetap terjaga ringkas khusus untuk Bab IV paper.
+
+### File Dibuat & Diperbarui (Lokal)
+- **[analisis-lengkap-keseluruhan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-lengkap-keseluruhan.md)** — mencakup 4 pilar yang disepakati:
+  1. **Bagian 1 — Bedah *Control Plane*, OpenFlow 1.0, & STP**: `pingall` `0% dropped (30/30)`, Wireshark `2.442/3.872` paket (`63,1%`) pada `lo:6633`, *flow table* LLDP `0x88cc` (`priority=65000`, rasio *packet counter* `s5/s1 = 1,33` tepat menyamai rasio `4/3` port *fabric*), efek `hard_timeout=30s`, dan transisi `PORT_DOWN`/`LINK_DOWN` + `NO_FLOOD` saat *failover* `link s5 s1 down` (RTT rata-rata `56,029 ms`).
+  2. **Bagian 2 — Bedah Mikro Per-Skenario & Per-Run**: tabel lengkap seluruh **18 *run*** verbatim dari `results/raw/` (`sender` vs `receiver`, *buffer drain*, `Cwnd` awal→akhir, `Retr`, `PPS` min/avg/max, `Lost/Total` datagram) serta statistik agregat (`Mean`, `Median`, `SD`, `CV`).
+  3. **Bagian 3 — Komparasi Antarskenario, ETSI TIPHON, & Perbandingan Paper Referensi**: matriks delta `S1 vs S2 vs S3`, pemetaan **ETSI TS 101 329-5 (TIPHON)** (*Jitter* **Bagus ≤ 75 ms**, *Packet Loss* **Sangat Buruk > 25%**), serta tabel diferensiasi terhadap PDF asli [arxiv-2009-08492.pdf](file:///c:/Users/Pongo/Documents/SDN%20TUBES/references/papers/arxiv-2009-08492.pdf) (*M. Sultan et al., 2020*).
+  4. **Bagian 4 — Evaluasi Validitas *Single-VM*, Keterbatasan, & Draf Bab V (Kesimpulan)**: analisis *effective PPS ceiling* `~25–31 Mbps` pada VirtualBox `4 vCPU` / `5,8 GiB RAM`, 4 keterbatasan + saran pengembangan, serta **Draf Bab V (Kesimpulan)** siap salin ke template laporan DOCX.
+- **[ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md)** — ditambahkan entri pencatatan penyusunan dokumen analisis lengkap ini untuk Lampiran C.
+
+> **Status Git**: Seluruh perubahan masih tersimpan **lokal** (belum di-*commit* maupun di-*push*). Jika tim siap menyusun naskah paper DOCX penuh atau *slide* presentasi 15+5 menit, tinggal beri tahu langkah berikutnya.
+
+---
+
+## User (2026-12-21T04:07:20Z)
+
+apakah paket loss tinggi karena kita menggunakan 1000mbit?
+
+---
+
+## User (2026-12-21T04:07:29Z)
+
+apakah paket loss tinggi karena kita menggunakan 100mbit?
+
+---
+
+## Assistant (2026-12-21T04:07:29Z)
+
+**Secara langsung bukan `bw=100 Mbps`-nya yang menyebabkan *loss*, melainkan laju uji UDP `-b 50M` (yang kita pilih mengikuti skala `100 Mbps`) ternyata melampaui batas kemampuan pemrosesan VM (`~25–31 Mbps`).**
+
+Penjelasan singkatnya:
+
+1. **`bw=100` di `TCLink` hanya batas atas (*rate limiter*), bukan penyebab *drop*.**
+   - Jika link tetap `100 Mbps` tetapi uji UDP diturunkan ke `-b 15M` atau `-b 20M`, *packet loss* akan turun drastis (bisa mendekati `0%`), karena masih di bawah kemampuan CPU VM.
+2. **Akar masalahnya adalah *gap* antara *offered load* (`50 Mbps`) vs kapasitas riil *single-VM* (`~25–31 Mbps`).**
+   - Di dalam 1 VM VirtualBox (`4 vCPU`, `5,8 GiB RAM`) yang menjalankan 7 switch OVS + 6 host + `TCLink` + POX sekaligus, kecepatan maksimal penerusan paket mentok di **`~25–31 Mbps`** (terbukti pada TCP *receiver* `28,9–31,1 Mbps` dan UDP *receiver* `23,9–28,8 Mbps`).
+   - **TCP** otomatis mengerem (*congestion control*), sehingga tetap mulus.
+   - **UDP `-b 50M`** tidak punya mekanisme pengereman — terus memaksa kirim `50 Mbps` (`~4.315 paket/detik`), sehingga kelebihan **`~23–24 Mbps` (`~44–46%`)** otomatis dibuang (*dropped*) di *buffer*.
+3. **Kaitan tidak langsung dengan `bw=100 Mbps`:**
+   - Karena `100 Mbps` lebih besar daripada kapasitas riil VM (`~25–31 Mbps`), *bottleneck* yang terjadi bukan pada *link* Mininet, melainkan pada **CPU virtualisasi**.
+   - Andaikan topologi diskalakan ke misalnya `bw=10 Mbps` (dengan uji UDP `-b 5M`–`8M`), *bottleneck* akan murni berada di *link* jaringan, sehingga Skenario 1 (*Baseline*) bisa menghasilkan *packet loss* ~`0%` (**Sangat Bagus** di TIPHON) sebelum naik pada Skenario 2 (*Background Traffic*).
+
+> **Kesimpulan untuk presentasi/laporan:** Data kita **tetap valid dan tidak perlu diulang**. Justru penjelasan di atas (yang sudah tercatat di [analisis-lengkap-keseluruhan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-lengkap-keseluruhan.md) Bagian 4.1) menunjukkan pemahaman teknis yang matang bahwa *loss* `~44–46%` adalah efek *CPU-bound emulation* pada *single-VM*, bukan kesalahan topologi maupun POX STP.
+
+---
+
+## User (2026-12-25T15:39:12Z)
+
+apakah ada data untuk pengukkuran delay pada skenario 1 dan 2 dan 3?
+
+---
+
+## Assistant (2026-12-25T15:39:19Z)
+
+**Tidak ada** data pengukuran *delay* 3× *run* (`*_ping_run*.txt`) untuk Skenario 1, 2, maupun 3.
+
+Rincian kondisi aktual di `results/raw/` dan `diagrams/qos/`:
+
+1. **Mengapa tidak ada?**
+   - Sesuai kesepakatan dan aturan proyek di [GEMINI.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/GEMINI.md) serta [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md), kelompok kita memang mengunci **3 metrik QoS utama dari `iperf3`** (*Throughput* TCP, *Packet Loss* UDP, dan *Jitter* UDP — **tanpa kolom Delay** di Tabel III), sementara `pingall` dipakai khusus untuk verifikasi konektivitas.
+2. **Data `ping` yang tersedia saat ini (bukan metrik Tabel III):**
+   - **Verifikasi konektivitas awal**: `pingall` (`0% dropped`, `30/30 received`) pada [pingall_verify.txt](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/raw/pingall_verify.txt) dan [pingall.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/pingall.png).
+   - **Skenario 3 (*Link Failure*) saja**: 1 bukti pemulihan jalur pasca-*failover* (`h1 ping -c 4 10.0.0.5`) pada [s3_link_failure_ping_recovery.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/qos/s3_link_failure_ping_recovery.png) dengan hasil `0% packet loss` dan RTT `min/avg/max/mdev = 32,602 / 56,029 / 68,414 / 14,305 ms` (untuk **Skenario 1** dan **Skenario 2** tidak ada pengukuran `ping` RTT).
+
+Apakah kita tetap menggunakan 3 metrik QoS yang sudah terkunci (*Throughput*, *Packet Loss*, *Jitter*), atau Anda berencana mengambil tambahan data *delay* (`ping`) untuk S1–S3?
+
+---
+
+## User (2026-12-26T03:18:19Z)
+
+@[conversation:"Task Besar Step-by-Step Planning"] hasil terbaru sudah saya push ke github. cuma, fokus yang ping saja, yang sudah dilakukan sebelumnya jangan /grill-me
+
+---
+
+## Assistant (2026-12-26T03:24:49Z)
+
+Seluruh data pengukuran **Delay (`ping`)** terbaru dari GitHub (`origin/main`, commit `d0eca5f`) telah diintegrasikan secara selektif **tanpa menyentuh hasil `iperf3` (TCP/UDP) maupun 3 grafik TCP/UDP lokal sebelumnya**.
+
+### Ringkasan Hasil Pengukuran Delay (`ping -c 20 -i 0.2`, 0% Loss pada 9 Run)
+
+| Skenario | Run 1 / 2 / 3 (ms) | Mean Delay (ms) | Median (ms) | SD (ms) | Mean RTT (ms) | TIPHON / ITU-T G.114 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **S1 — Baseline** | `12.223` / `8.273` / `8.227` | **9.574** | 8.273 | 2.294 | 19.149 | Sangat Bagus (`< 150 ms`) / Sangat Baik (`≤ 150 ms`) |
+| **S2 — Background** | `13.425` / `15.761` / `12.992` | **14.059** *(+46,85%)* | 13.425 | 1.490 | 28.119 | Sangat Bagus (`< 150 ms`) / Sangat Baik (`≤ 150 ms`) |
+| **S3 — Link Failure** | `35.644` / `13.200` / `12.715` | **20.520** *(+114,33%)* | 13.200 | 13.100 | 41.039 | Sangat Bagus (`< 150 ms`) / Sangat Baik (`≤ 150 ms`) |
+
+- **Temuan kunci**: S1 R2–R3 (`8,227–8,273 ms`) mendekati batas bawah propagasi `TCLink` (`6,000 ms` searah). S2 meningkat konsisten (`CV 10,6%`) akibat antrean trafik latar UDP `25M × 2` (*RTT* maks `91,4–177,3 ms`). Pada S3, simpangan baku lebar (`SD 13,100 ms`) dipicu fase transien pasca-*failover* pada R1 (`35,644 ms`, *RTT* maks `216,216 ms`), namun segera kembali stabil di R2–R3 (`12,715–13,200 ms`; median S3 `13,200 ms` bahkan sedikit di bawah median S2 `13,425 ms`).
+
+### File yang Ditarik, Dibuat, & Diperbarui (Lokal)
+1. **Ditarik selektif dari `origin/main` (`d0eca5f`)**:
+   - 9 log mentah `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt`
+   - [grafik_delay.png](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/grafik_delay.png) (300 DPI, terverifikasi visual), [rekap_qos.csv](file:///c:/Users/Pongo/Documents/SDN%20TUBES/results/processed/rekap_qos.csv), dan [tabel-3-qos.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/tabel-3-qos.md).
+2. **Dokumen Analisis Khusus & Sisipan**:
+   - **[analisis-delay-ping.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-delay-ping.md)** — analisis khusus 9 *run* `ping`, komparasi S1–S3, kepatuhan TIPHON & ITU-T G.114, dan paragraf siap tempel Bab IV & V.
+   - **[analisis-qos-bab4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-qos-bab4.md)** & **[analisis-lengkap-keseluruhan.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/analisis-lengkap-keseluruhan.md)** — disisipi tabel & narasi Delay tanpa mengubah bagian TCP/UDP.
+3. **Naskah Paper & DOCX Final**:
+   - **[draft-paper-final-v4.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/draft-paper-final-v4.md)** — versi baru dengan tambahan kolom `Delay (ms)` pada Tabel III, `grafik_delay.png` sebagai **Gbr. 10** (Gbr. 1–9 & bagian TCP/UDP tidak berubah), narasi Delay di Abstrak–Bab V, serta Referensi `[15]` ITU-T G.114.
+   - **[build_paper_docx.py](file:///c:/Users/Pongo/Documents/SDN%20TUBES/scripts/build_paper_docx.py)** — ditambahkan dukungan Tabel III 6-kolom & `gbr10_delay`.
+   - **[Laporan_SDN_Kel2_23-GAB-02.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/Laporan_SDN_Kel2_23-GAB-02.docx)** — berhasil dibangun ulang (`1,378,954 bytes`; **AUDIT: 0 issues**, `3 sectPr`, `0 Gungsuh`, `0 stray markdown/markers`).
+   - **[ai-usage-log.md](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/ai-usage-log.md)** — diperbarui dengan entri integrasi data Delay `2026-12-26`.
+
+> **Catatan**: Jika Anda membuka [Laporan_SDN_Kel2_23-GAB-02.docx](file:///c:/Users/Pongo/Documents/SDN%20TUBES/report/Laporan_SDN_Kel2_23-GAB-02.docx) di Microsoft Word, silakan cek sekilas jumlah halaman akhir (target 6–8 halaman isi + Lampiran) karena penambahan **Gbr. 10**. Jika perlu penyesuaian skala gambar (`--img-scale`) atau ekspor PDF terbaru, tinggal beri tahu.
 
 ---

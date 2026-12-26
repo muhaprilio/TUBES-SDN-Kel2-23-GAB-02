@@ -1,152 +1,147 @@
-# Implementation Plan — Sinkronisasi `Topologi&Analysis` & Workspace ke GitHub + Google Drive
+# Rencana Sinkronisasi GitHub & Google Drive (`2026-12-26`)
 
 ## Goal Description
 
-Seluruh hasil integrasi dataset retake 1-sesi (`2026-12-21`) dan perapihan workspace dari [Topologi&Analysis](conversation://cd1a0d20-4dc3-4426-af56-5d1035ee913a) saat ini masih tersimpan secara lokal (belum di-commit ke GitHub maupun diunggah ke Google Drive):
-- `results/raw/`: 18 log verbatim `iperf3` (`LF`), `pingall_verify.txt`, dan `openflow_capture.pcapng`
-- `results/processed/`: `rekap_qos.csv` dan 3 grafik 300 DPI (`grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png`)
-- `diagrams/`: 9 PNG utama (termasuk `vm_env_specs.png`), `gbr2_rancangan.drawio`, `INVENTORY.md`, dan `diagrams/qos/` (19 PNG unik sesi `2026-12-21`)
-- `report/`: `tabel-2-lingkungan.md` (100% terisi), `tabel-3-qos.md`, `analisis-qos-bab4.md`, dan `ai-usage-log.md`
-- `references/`: tambahan `MATERI DAN TUGAS SDN-07.docx`, `Pengenalan Mininet-40275.pdf`, `SDN-PERTEMUAN 08.pdf`
-- Perapihan: penghapusan file lama/duplikat dari `diagrams/` & `scripts/` ke `.archive/`
+Menyinkronkan seluruh pembaruan terbaru dari percakapan **Topologi&Analysis** dan **Task Besar Step-by-Step Planning** (termasuk analisis QoS 4 metrik dengan tambahan *Delay* dari `ping`, 2 screenshot bukti uji `ping` otomatis via skrip `scripts/run_qos_tests.py --metric delay` yang baru diunggah, laporan akhir v4 `Laporan_SDN_Kel2_23-GAB-02.docx`, skrip *builder* & pengujian, grafik versi lokal Bahasa Indonesia, dan modul `pox_stp_fix.py`) ke dua tujuan privat:
 
-Rencana ini menyinkronkan kedua tujuan sesuai pilihan Anda:
-1. **GitHub (`muhaprilio/TUBES-SDN-Kel2-23-GAB-02`, Private, `origin/main`)**: seluruh file aktif terbaru `2026-12-21` + pembaruan penuh `.archive/conversations/` untuk **6 percakapan workspace**, sambil mengecualikan `.archive/raw_screenshots/` (13,6 MB) dan `.archive/legacy_diagrams/` melalui `.gitignore`.
-2. **Google Drive (`aprilioarifinganteng@gmail.com`, Private)**: membuat folder root baru **`TUBES_SDN_Kel2_23-GAB-02`** berisi **8 folder tim** (`report/`, `results/`, `diagrams/`, `docs/`, `topology/`, `controller/`, `scripts/`, `references/`) + `README.md` (~32,6 MB, tanpa `.archive/`, `.agent/`, `.git/`, maupun `.gitkeep`).
+- **GitHub (Private)**: `https://github.com/muhaprilio/TUBES-SDN-Kel2-23-GAB-02` (remote `origin`, branch `main`, akun `muhaprilio`)
+- **Google Drive (Private)**: Folder `TUBES_SDN_Kel2_23-GAB-02` (ID: `11LAca34O35jEKN24squhOyAAm0_IuxwZ`, URL: `https://drive.google.com/drive/folders/11LAca34O35jEKN24squhOyAAm0_IuxwZ`, akun `aprilioarifinganteng@gmail.com`)
+
+Rencana ini disusun sesuai keputusan `/grill-me` yang telah Anda konfirmasi:
+1. Draf lama (`report/`) dan `results/backup_results/` dipindahkan ke `.archive/legacy_drafts/` dan ditambahkan ke `.gitignore`.
+2. Seluruh **7 percakapan workspace** di `.archive/conversations/` diperbarui dan disinkronkan ke GitHub.
+3. Sinkronisasi Google Drive dilakukan secara ***in-place*** pada folder yang ada (`11LAca34O35jEKN24squhOyAAm0_IuxwZ`) tanpa duplikasi file.
 
 ---
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Pengecualian `.gitignore` untuk GitHub**
-> Folder `.archive/raw_screenshots/` (22 file, **13,6 MB** termasuk arsip `.rar` dan backup dataset `2026-12-20`) serta `.archive/legacy_diagrams/` (2 file diagram usang 5×3) akan ditambahkan ke `.gitignore` agar tetap aman di lokal tetapi tidak membebani repository GitHub. Sementara `.archive/advanced_optional/run_qos_tests.py` (hasil pemindahan dari `scripts/`) dan `.archive/conversations/` (arsip 6 percakapan) tetap masuk GitHub.
+> **Rekonsiliasi Git Linear (`git reset --soft origin/main`)**
+> Cabang lokal `main` (`ed58772`) saat ini berada 1 commit di belakang `origin/main` (`d0eca5f`, yang berisi unggahan data VM Tahap 1–4). Perintah `git reset --soft origin/main` akan memindahkan `HEAD` ke `d0eca5f` **tanpa mengubah isi *working tree***, sehingga ketiga grafik lokal Bahasa Indonesia (`results/processed/grafik_{jitter,packet_loss,throughput}.png`) tetap dipertahankan (tidak tertimpa versi VM di `d0eca5f`) dan seluruh perubahan tergabung dalam **1 commit linear bersih** tanpa *merge conflict* maupun *force-push*.
 
-> [!IMPORTANT]
-> **Izin Tulis & Privasi Google Drive**
-> Saat eksekusi unggah ke Google Drive, Antigravity akan meminta persetujuan izin tulis plugin (`gdrive.write({"id":"*"})`). Folder baru **`TUBES_SDN_Kel2_23-GAB-02`** dibuat berstatus **Private** dan tidak akan dibagikan ke publik/email lain sampai Anda memintanya secara eksplisit.
+> [!WARNING]
+> **Pemindahan Draf Lama & `results/backup_results/` ke `.archive/legacy_drafts/`**
+> Seluruh draf laporan/paper usang dan folder cadangan `results/backup_results/` akan dipindahkan ke `.archive/legacy_drafts/` (tidak dihapus permanen dari disk lokal), lalu diabaikan oleh `.gitignore` sehingga GitHub dan Google Drive hanya memuat versi final bersih `2026-12-26` (`Laporan_SDN_Kel2_23-GAB-02.docx` v4 + `draft-paper-final-v4.md`). Folder cache `scripts/__pycache__/` akan dihapus.
 
-### Matriks Sinkronisasi (GitHub vs Google Drive)
-
-| Folder / File | Ukuran / Isi | GitHub (`origin/main`) | Google Drive (`TUBES_SDN_Kel2_23-GAB-02`) |
-| :--- | :--- | :---: | :---: |
-| `report/` | 5 file aktif (Tabel I–III, Bab IV, AI log) | Ya | Ya (tanpa `.gitkeep`) |
-| `results/` | 24 file aktif (18 log `iperf3`, `pingall_verify.txt`, `.pcapng`, CSV, 3 grafik) | Ya | Ya (tanpa `.gitkeep`) |
-| `diagrams/` | 30 file aktif (9 PNG utama, `.drawio`, `INVENTORY.md`, 19 PNG `qos/`) | Ya | Ya (tanpa `.gitkeep`) |
-| `docs/` | 9 file (sitasi IEEE, Q&A, runbook VM, blueprint, tracker) | Ya | Ya |
-| `topology/` | `custom_topo.py` | Ya | Ya (tanpa `.gitkeep`) |
-| `controller/` | `start_pox_stp.sh` | Ya | Ya (tanpa `.gitkeep`) |
-| `scripts/` | 5 skrip aktif (`setup_vm_ubuntu.sh`, `parse_qos.py`, `plot_qos.py`, dll.) | Ya | Ya (tanpa `.gitkeep`) |
-| `references/` | 17 file (PPT, template DOCX, materi 07/08, 12 PDF paper) | Ya | Ya |
-| `README.md` | Panduan utama workspace | Ya | Ya |
-| `GEMINI.md` & `.agent/` | Aturan & 4 skill workspace | Ya | Tidak |
-| `.archive/conversations/` | Transkrip, `chat_readable.md`, & artefak **6 percakapan** | Ya | Tidak |
-| `.archive/advanced_optional/` | `run_qos_tests.py` & skrip opsional | Ya | Tidak |
-| `.archive/raw_screenshots/` | 22 file (13,6 MB `.rar` & backup 20 Des) | Tidak (di `.gitignore`) | Tidak |
-| `.archive/legacy_diagrams/` | 2 file diagram usang 5×3 | Tidak (di `.gitignore`) | Tidak |
-| `.git/` | Metadata Git | — | Tidak |
+> [!NOTE]
+> **Sinkronisasi Google Drive *In-Place* (Mempertahankan File ID & Izin)**
+> Perubahan file yang sudah ada di folder `11LAca34O35jEKN24squhOyAAm0_IuxwZ` akan diperbarui menggunakan `gdrive mutate update <FILE_ID> <local_path>` agar ID, tautan, dan izin berbagi tetap sama. File baru ditambahkan menggunakan `gdrive mutate upload <local_path> --parent <FOLDER_ID>`. Total file di Drive akan berubah dari **93 file** menjadi **115 file** di **13 subfolder** yang sama (`14 update + 22 upload`).
 
 ---
 
 ## Proposed Changes
 
-### 1. Git Hygiene & Pengecualian Backup Lokal
+### 1. Pembersihan Draf Lama, Bukti Screenshot `ping` Baru & Pembaruan `.gitignore`
 
-#### [MODIFY] `.gitignore`
-Tambahkan pengecualian untuk backup screenshot mentah dan diagram lama agar tidak ikut ter-commit ke GitHub:
-
-```diff
- # Browser temp profiles
- chrome_prof/
-+
-+# Local raw screenshot archives & obsolete diagrams (keep local only)
-+.archive/raw_screenshots/
-+.archive/legacy_diagrams/
-```
-
----
-
-### 2. Pembaruan Arsip 6 Percakapan Workspace (`.archive/conversations/`)
-
-Melakukan penyalinan terfokus dari direktori brain (1 perintah PowerShell `BypassSandbox: true`), lalu sanitasi JSONL (sensor token/rahasia jika ada) dan pembuatan ulang `chat_readable.md` menggunakan skrip Node.js `export_chats.js` di dalam sandbox:
-
-- #### [MODIFY] `.archive/conversations/01_Preparation_86d14273/`
-  Perbarui `transcript.jsonl`, `chat_readable.md`, dan 9 file artefak (`all_10_topologies_visual.html`, `implementation_plan.md`, `qos_delay_compliance_plan.md`, `team_workflow_visual.html`, `timeline_tracker.html`, `topology_matrix_explorer.html`, `topology_preview.html`, `topology_recommendations_plan.md`, `walkthrough.md`).
-- #### [MODIFY] `.archive/conversations/02_Config_d534672a/`
-  Perbarui `transcript.jsonl`, `chat_readable.md` (snapshot sebelum push), dan `learning_proposal.md`.
-- #### [MODIFY] `.archive/conversations/03_Topologi_cd1a0d20/` (*Topologi&Analysis*)
-  Perbarui `transcript.jsonl`, `chat_readable.md`, serta 8 file artefak (`gbr2_rancangan.png`, `gbr2_rancangan_4x3.png`, `grafik_jitter_2026-12-21.png`, `grafik_packet_loss_2026-12-21.png`, `grafik_throughput_2026-12-21.png`, `topologi_leaf_spine.html`, `topologi_leaf_spine_rancangan.png`, `walkthrough.md`).
-- #### [NEW] `.archive/conversations/04_TaskBesar_09749dc2/`
-  Salin `transcript.jsonl`, generate `chat_readable.md`, dan artefak (`implementation_plan.md`, `walkthrough.md`) dari *Task Besar Step-by-Step Planning*.
-- #### [NEW] `.archive/conversations/05_BugAudit_3ec79448/`
-  Salin `transcript.jsonl`, generate `chat_readable.md`, dan artefak (`implementation_plan.md`, `walkthrough.md`) dari *Pemeriksaan Bug Script Qos*.
-- #### [NEW] `.archive/conversations/06_Final_de81d9f6/`
-  Salin `transcript.jsonl`, generate `chat_readable.md`, dan artefak (`walkthrough.md`, `grafik_jitter.png`, `grafik_packet_loss.png`, `grafik_throughput.png`) dari *Final*.
-- #### [MODIFY] `.archive/conversations/INDEX.md`
-  Perbarui ringkasan konteks terkunci agar selaras dengan keputusan akhir saat ini (**4 Spine × 3 Leaf = 7 switch, 12 link**, **POX OpenFlow 1.0 + STP**, **3 metrik QoS + ETSI TIPHON**, hasil retake `2026-12-21`) dan perluas tabel indeks menjadi **6 percakapan**.
+- Buat folder `.archive/legacy_drafts/` dan pindahkan **10 item usang** dari `report/` serta **1 folder** dari `results/`:
+  - `report/Draft_Laporan_SDN_Kel2_23-GAB-02.docx`
+  - `report/Draft_Laporan_SDN_Kel2_23-GAB-02-polished.docx`
+  - `report/Laporan_SDN_Kel2_23-GAB-02-v3.docx`
+  - `report/Laporan_SDN_Kel2_23-GAB-02.pdf` *(bertanggal 24 Des, pra-Delay)*
+  - `report/draft-paper.md`
+  - `report/draft-paper-polished.md`
+  - `report/draft-paper-polished-v2.md`
+  - `report/draft-paper-final-clean.md`
+  - `report/draft-paper-final-v3.md`
+  - `report/sections/`
+  - `results/backup_results/`
+- Hapus folder cache `scripts/__pycache__/` (`build_paper_docx.cpython-314.pyc`, `parse_qos.cpython-314.pyc`).
+- Tambahkan entri `.archive/legacy_drafts/` ke [`.gitignore`](file:///c:/Users/Pongo/Documents/SDN%20TUBES/.gitignore).
+- **Salin 2 screenshot bukti uji `ping`-delay (`2026-12-26`, via `sudo python3 scripts/run_qos_tests.py --metric delay`) ke `diagrams/qos/`**:
+  - `media_1798256587168_14f7b90e.png` → `diagrams/qos/s1_s2_ping_delay_runs.png` *(S1 Baseline Run 1–3: `12.223 / 8.273 / 8.227 ms` & S2 BG_Traffic Run 1–3: `13.425 / 15.761 / 12.992 ms`, `0% loss`)*
+  - `media_1798256587176_732a27f6.png` → `diagrams/qos/s3_link_failure_ping_delay_runs.png` *(S3 Link_Failure Run 1–3: `35.644 / 13.200 / 12.715 ms`, `0% loss`, failover pulih percobaan `1/6`, + output `parse_qos.py` & `plot_qos.py`)*
+- **Perbarui [`diagrams/INVENTORY.md`](file:///c:/Users/Pongo/Documents/SDN%20TUBES/diagrams/INVENTORY.md)** untuk mencatat:
+  - Kedua screenshot uji `ping`-delay baru tersebut (total menjadi **21 PNG** di `diagrams/qos/`).
+  - 9 log `results/raw/*_ping_run*.txt` (`2026-12-26` via `scripts/run_qos_tests.py --metric delay`).
+  - `diagrams/gbr1_asli.png` dan `diagrams/gbr6a_s3_recovery.png`.
+- Pertahankan seluruh file aktif `2026-12-26`:
+  - `diagrams/gbr1_asli.png`, `diagrams/gbr6a_s3_recovery.png`
+  - `docs/audit_final_dan_panduan_presentasi.md`
+  - `report/Laporan_SDN_Kel2_23-GAB-02.docx` (`1,378,954` byte, v4)
+  - `report/analisis-delay-ping.md`, `report/analisis-lengkap-keseluruhan.md`, `report/draft-paper-final-v4.md`
+  - `scripts/build_paper_docx.py`
 
 ---
 
-### 3. Commit & Push ke GitHub (`origin/main`)
+### 2. Pembaruan Arsip 7 Percakapan Workspace & `INDEX.md`
 
-1. Jalankan `git add -A` di sandbox, lalu periksa `git status --short` untuk memastikan:
-   - Nol file `.rar`, nol `.archive/raw_screenshots/`, nol `.archive/legacy_diagrams/`, nol `__pycache__/`, dan nol file > 50 MB yang ter-stage.
-   - Penghapusan `diagrams/perkiraan_topologi_leaf_spine.svg`, `diagrams/topologi_leaf_spine_rancangan.png`, dan `scripts/run_qos_tests.py` tercatat bersih (karena sudah dipindahkan ke `.archive/`).
-2. Commit perubahan:
-   ```bash
-   git commit -m "feat(qos): integrate 2026-12-21 retake dataset, tidy workspace & sync 6 conversation archives"
-   ```
-3. Push ke `origin main` (`BypassSandbox: true`):
-   ```bash
-   git push origin main
-   ```
+- Perbarui skrip `scratch/export_chats.js` untuk mencakup seluruh **7 percakapan workspace** (menambahkan percakapan baru `07_QoSEval_00d52fc9`):
+  1. `01_Preparation_86d14273` — *Preparation&brainstorm* (`86d14273-fc12-4492-ac5a-e31234e3ca70`, `transcript.jsonl` + 9 artefak)
+  2. `02_Config_d534672a` — *Config* (`d534672a-6f81-4a9b-931c-89883a67bd19`, `transcript.jsonl` + 3 artefak)
+  3. `03_Topologi_cd1a0d20` — *Topologi&Analysis* (`cd1a0d20-4dc3-4426-af56-5d1035ee913a`, `transcript.jsonl` + 8 artefak)
+  4. `04_TaskBesar_09749dc2` — *Task Besar Step-by-Step Planning* (`09749dc2-469d-4a84-86ad-4ce48976d910`, `transcript.jsonl` + 2 artefak)
+  5. `05_BugAudit_3ec79448` — *Pemeriksaan Bug Script Qos* (`3ec79448-19e1-4789-8e2d-981418088fc2`, `transcript.jsonl` + 2 artefak)
+  6. `06_Final_de81d9f6` — *Final* (`de81d9f6-4538-46c5-aef8-027236943889`, `transcript.jsonl` + 21 artefak)
+  7. `07_QoSEval_00d52fc9` — *SDN Leaf-Spine QoS Evaluation* (`00d52fc9-02aa-43e7-9436-4e1c6db48694`, `transcript.jsonl` + 4 artefak)
+- Salin `transcript.jsonl` dan seluruh artefak tingkat atas (kecuali `*.metadata.json`) ke `.archive/conversations/{01..07}_*/`.
+- Jalankan `node .../export_chats.js` untuk menyensor secret/token secara aman berbasis `JSON.parse`/`JSON.stringify` (target: exit code `0`, `SECRET_SCAN_HITS=0`; file biner gambar/PDF/RAR dilewati oleh pemindai teks).
+- Perbarui `.archive/conversations/INDEX.md` dengan daftar 7 percakapan, ringkasan artefak final `Laporan_SDN_Kel2_23-GAB-02.docx` v4, serta angka QoS 4 metrik terverifikasi (`2026-12-26`):
+  - **Delay One-Way (`ping -c 20 -i 0.2 -W 1`, 0% loss)**: S1 `9.574 ms`, S2 `14.059 ms`, S3 `20.520 ms` (steady-state R2–R3 `12.715–13.200 ms`) — *Sangat Bagus / Sangat Baik* (TIPHON / ITU-T G.114).
+  - **Throughput TCP (`iperf3`)**: S1 `31.10 Mbps`, S2 `28.87 Mbps`, S3 `29.63 Mbps`.
+  - **Packet Loss UDP (`50M`)**: S1 `45.845%`, S2 `45.559%`, S3 `44.032%`.
+  - **Jitter UDP**: S1 `0.524 ms`, S2 `0.598 ms`, S3 `0.631 ms`.
 
 ---
 
-### 4. Pembuatan Folder & Upload ke Google Drive (`TUBES_SDN_Kel2_23-GAB-02`)
+### 3. Rekonsiliasi Git Linear, Commit & Push ke GitHub
 
-1. Minta izin tulis `gdrive.write({"id":"*"})` melalui `ask_custom_permission` jika perintah `gdrive mutate` pertama diblokir kebijakan plugin.
-2. Buat folder root **`TUBES_SDN_Kel2_23-GAB-02`** dan struktur 13 subfolder cermin workspace:
-   ```text
-   TUBES_SDN_Kel2_23-GAB-02/
-   ├── README.md
-   ├── report/
-   ├── results/
-   │   ├── raw/
-   │   └── processed/
-   ├── diagrams/
-   │   └── qos/
-   ├── docs/
-   ├── topology/
-   ├── controller/
-   ├── scripts/
-   └── references/
-       ├── template laporan/
-       └── papers/
-   ```
-3. Buat skrip bantu PowerShell di direktori scratch percakapan (`upload_to_gdrive.ps1`) yang:
-   - Membuat folder satu per satu dengan `gdrive mutate mkdir ... --json` dan menyimpan ID folder ke `gdrive_sync_manifest.json`.
-   - Mengunggah seluruh file aktif (mengecualikan `.gitkeep`, `~$*`, `__pycache__`) menggunakan `gdrive mutate upload <path> --parent <FOLDER_ID> --json`.
-   - Mencatat jumlah file sukses/gagal dan mencetak URL web folder root (`gdrive readonly url <ROOT_ID>`).
+- Jalankan `git reset --soft origin/main` untuk menyelaraskan `HEAD` ke `d0eca5f` tanpa menimpa perubahan lokal (termasuk 3 grafik Bahasa Indonesia).
+- Jalankan `git add -A`, lalu audit daftar *staged files* untuk memastikan **tidak ada** file `.archive/legacy_drafts/`, `results/backup_results/`, `__pycache__/`, `.rar`, atau file berukuran > 50 MB.
+- Buat commit dengan pesan:
+  `feat(report,qos): integrate 4-metric Delay analysis, final v4 DOCX & sync 7 conversation archives`
+- Push ke remote: `git push origin main`.
 
-*(Catatan: `gdrive_sync_manifest.json` dan `upload_to_gdrive.ps1` disimpan di folder `scratch/` percakapan, bukan di dalam workspace, agar repo & Drive tetap bersih.)*
+---
+
+### 4. Sinkronisasi *In-Place* ke Google Drive
+
+Buat dan jalankan skrip `scratch/sync_gdrive_20261226.ps1` berbasis `scratch/gdrive_sync_manifest.json` untuk menyinkronkan ke root `11LAca34O35jEKN24squhOyAAm0_IuxwZ` (tidak mengunggah `.archive/`, `.agent/`, `.git/`, maupun `.gitkeep`):
+
+**A. 14 file diperbarui *in-place* (`gdrive mutate update`)**:
+- `README.md`
+- `controller/start_pox_stp.sh`
+- `diagrams/INVENTORY.md`
+- `docs/vm_execution_runbook.md`
+- `report/ai-usage-log.md`
+- `report/analisis-qos-bab4.md`
+- `report/tabel-1-pemetaan.md`
+- `report/tabel-3-qos.md`
+- `results/processed/grafik_jitter.png` *(versi lokal Bahasa Indonesia)*
+- `results/processed/grafik_packet_loss.png` *(versi lokal Bahasa Indonesia)*
+- `results/processed/grafik_throughput.png` *(versi lokal Bahasa Indonesia)*
+- `results/processed/rekap_qos.csv`
+- `scripts/parse_qos.py`
+- `scripts/plot_qos.py`
+
+**B. 22 file baru diunggah (`gdrive mutate upload --parent <FOLDER_ID>`)**:
+- `controller/pox_stp_fix.py` (`1fomHzZjSo1L-CbUGbPYKdlvaY6myZerO`)
+- `diagrams/gbr1_asli.png`, `diagrams/gbr6a_s3_recovery.png` (`1rrKBzCFAhS-QpI4-KSQRiZEBnV1IpiKY`)
+- `diagrams/qos/s1_s2_ping_delay_runs.png`, `diagrams/qos/s3_link_failure_ping_delay_runs.png` (`1eDYCXrnhf5yr5MyDml_HSrqXd-XVb-nH`)
+- `docs/audit_final_dan_panduan_presentasi.md` (`1sAJCvlPcAF13H4QK_lADsJur-vHdNjPo`)
+- `report/Laporan_SDN_Kel2_23-GAB-02.docx`, `report/analisis-delay-ping.md`, `report/analisis-lengkap-keseluruhan.md`, `report/draft-paper-final-v4.md` (`1DrDlKmhHEUsIhLAg9CBlIb1YI1dtapKx`)
+- `results/processed/grafik_delay.png` (`1OffgX2ll1WCcu2HpYNLfNku3yK9DMBtP`)
+- 9× `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt` (`1_L_0KwmO642Zv3_828MfR-vhvDiwUm1z`)
+- `scripts/build_paper_docx.py`, `scripts/run_qos_tests.py` (`12rQUDebgOVYKQQlUPSatCYtEENo6roLh`)
+
+Simpan hasil pembaruan ID file ke `scratch/gdrive_sync_manifest.json` (target: `0` gagal).
 
 ---
 
 ## Verification Plan
 
-### Automated Checks
-1. **Sanitasi Arsip Percakapan**:
-   - Skrip `export_chats.js` keluar dengan kode `0` dan mencetak `SECRET_SCAN_HITS=0` untuk seluruh 6 folder di `.archive/conversations/`.
-2. **Integritas Git & GitHub**:
-   - `git status -sb` menampilkan `## main...origin/main` (working tree bersih).
-   - `git ls-files .archive/raw_screenshots .archive/legacy_diagrams` mengembalikan kosong.
-   - `git log -n 2 --oneline` dan `gh repo view muhaprilio/TUBES-SDN-Kel2-23-GAB-02 --json name,visibility,url,defaultBranchRef` terkonfirmasi `PRIVATE` dan tersinkron.
-3. **Integritas Google Drive**:
-   - `gdrive readonly count <ROOT_ID>` dan `gdrive readonly tree <ROOT_ID>` mencocokkan jumlah folder (`13` subfolder) dan jumlah file lokal non-`.gitkeep` dari 8 folder tim + `README.md`, dengan nol entri `.archive`, `.agent`, `.git`, atau `.gitkeep`.
-   - `gdrive readonly url <ROOT_ID>` menampilkan tautan valid folder Google Drive.
+Setelah seluruh langkah dijalankan, verifikasi otomatis berikut harus lulus seluruhnya:
 
-### Manual Verification
-- Buka repository GitHub `https://github.com/muhaprilio/TUBES-SDN-Kel2-23-GAB-02` untuk memastikan commit terbaru dan folder `.archive/conversations/` (6 percakapan) sudah tampil.
-- Buka tautan Google Drive yang dilaporkan setelah eksekusi, periksa sampel file grafik/laporan, lalu bagikan folder secara manual ke rekan kelompok bila sudah siap.
-- Setelah seluruh eksekusi & verifikasi selesai, ringkasan lengkap akan dicatat di `walkthrough.md`.
+1. **Sanitasi arsip percakapan**:
+   - Output `node .../export_chats.js` menampilkan exit code `0` dan `SECRET_SCAN_HITS=0`.
+   - Seluruh 7 folder `.archive/conversations/01..07_*/` dan `INDEX.md` ada serta valid.
+2. **Kebersihan & sinkronisasi Git/GitHub**:
+   - `git status -sb` menampilkan `## main...origin/main` (tanpa file *untracked*/kotor yang tidak diinginkan).
+   - `git ls-files .archive/legacy_drafts results/backup_results` menghasilkan output kosong.
+   - `git log -n 3 --oneline` menunjukkan riwayat linear bersih tepat di atas `d0eca5f`.
+   - `diagrams/qos/s1_s2_ping_delay_runs.png` dan `diagrams/qos/s3_link_failure_ping_delay_runs.png` tercatat ter-commit di Git.
+3. **Integritas struktur Google Drive**:
+   - `gdrive readonly tree 11LAca34O35jEKN24squhOyAAm0_IuxwZ` mengonfirmasi **115 file** di **13 subfolder**, tanpa duplikasi nama file dalam folder yang sama, serta tidak ada `.archive`, `.agent`, `.git`, atau `.gitkeep`.
+   - Kedua file `diagrams/qos/s1_s2_ping_delay_runs.png` dan `diagrams/qos/s3_link_failure_ping_delay_runs.png` ada di subfolder `diagrams/qos` Drive.
+4. **Dokumentasi hasil**:
+   - Perbarui [`walkthrough.md`](file:///C:/Users/Pongo/.gemini/antigravity/brain/d534672a-6f81-4a9b-931c-89883a67bd19/walkthrough.md) dengan hash commit baru, daftar 7 arsip percakapan, tautan Drive, dan bukti verifikasi.
