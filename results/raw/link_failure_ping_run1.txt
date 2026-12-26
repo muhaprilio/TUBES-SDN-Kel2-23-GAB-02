@@ -1,0 +1,30 @@
+# Kelompok 2 (23-GAB-02) - Raw ping Delay Log
+# Timestamp : 2026-12-26T10:07:47+0700
+# File      : link_failure_ping_run1.txt
+# Command   : LC_ALL=C ping -c 20 -i 0.2 -W 1 10.0.0.5
+
+PING 10.0.0.5 (10.0.0.5) 56(84) bytes of data.
+64 bytes from 10.0.0.5: icmp_seq=1 ttl=64 time=27.2 ms
+64 bytes from 10.0.0.5: icmp_seq=2 ttl=64 time=39.0 ms
+64 bytes from 10.0.0.5: icmp_seq=3 ttl=64 time=80.5 ms
+64 bytes from 10.0.0.5: icmp_seq=4 ttl=64 time=37.8 ms
+64 bytes from 10.0.0.5: icmp_seq=5 ttl=64 time=36.6 ms
+64 bytes from 10.0.0.5: icmp_seq=6 ttl=64 time=70.9 ms
+64 bytes from 10.0.0.5: icmp_seq=7 ttl=64 time=73.1 ms
+64 bytes from 10.0.0.5: icmp_seq=8 ttl=64 time=57.8 ms
+64 bytes from 10.0.0.5: icmp_seq=9 ttl=64 time=216 ms
+64 bytes from 10.0.0.5: icmp_seq=10 ttl=64 time=55.4 ms
+64 bytes from 10.0.0.5: icmp_seq=11 ttl=64 time=127 ms
+64 bytes from 10.0.0.5: icmp_seq=12 ttl=64 time=36.5 ms
+64 bytes from 10.0.0.5: icmp_seq=13 ttl=64 time=94.4 ms
+64 bytes from 10.0.0.5: icmp_seq=14 ttl=64 time=184 ms
+64 bytes from 10.0.0.5: icmp_seq=15 ttl=64 time=48.7 ms
+64 bytes from 10.0.0.5: icmp_seq=16 ttl=64 time=25.5 ms
+64 bytes from 10.0.0.5: icmp_seq=17 ttl=64 time=25.2 ms
+64 bytes from 10.0.0.5: icmp_seq=18 ttl=64 time=60.4 ms
+64 bytes from 10.0.0.5: icmp_seq=19 ttl=64 time=41.1 ms
+64 bytes from 10.0.0.5: icmp_seq=20 ttl=64 time=89.3 ms
+
+--- 10.0.0.5 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 3921ms
+rtt min/avg/max/mdev = 25.156/71.287/216.216/50.170 ms

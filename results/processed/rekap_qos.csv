@@ -1,4 +1,4 @@
-skenario_kode,skenario,throughput_mbps,packet_loss_pct,jitter_ms,kategori_loss_tiphon,kategori_jitter_tiphon,jumlah_run
-baseline,Skenario 1 — Baseline (Normal),31.10,45.845,0.524,Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
-bg_traffic,Skenario 2 — Background Traffic (East-West),28.87,45.559,0.598,Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
-link_failure,Skenario 3 — Link Failure (link s5 s1 down),29.63,44.032,0.631,Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
+skenario_kode,skenario,delay_ms,rtt_avg_ms,throughput_mbps,packet_loss_pct,jitter_ms,kategori_delay_tiphon,kategori_delay_itut,kategori_loss_tiphon,kategori_jitter_tiphon,jumlah_run
+baseline,Skenario 1 — Baseline (Normal),9.574,19.149,31.10,45.845,0.524,Sangat Bagus (< 150 ms),Sangat Baik (≤ 150 ms),Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
+bg_traffic,Skenario 2 — Background Traffic (East-West),14.059,28.119,28.87,45.559,0.598,Sangat Bagus (< 150 ms),Sangat Baik (≤ 150 ms),Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
+link_failure,Skenario 3 — Link Failure (link s5 s1 down),20.520,41.039,29.63,44.032,0.631,Sangat Bagus (< 150 ms),Sangat Baik (≤ 150 ms),Sangat Buruk (> 25%),Bagus (≤ 75 ms),3
