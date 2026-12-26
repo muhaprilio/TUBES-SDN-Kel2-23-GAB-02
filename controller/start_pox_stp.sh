@@ -30,16 +30,19 @@ echo -e "${BLUE}================================================================
 echo -e "${BLUE} [Terminal 1] POX SDN Controller Bawaan — OpenFlow 1.0 (Port 6633)    ${NC}"
 echo -e "${BLUE}======================================================================${NC}"
 echo -e " Modul aktif : ${GREEN}openflow.discovery --eat-early-packets${NC}"
+echo -e "               ${GREEN}pox_stp_fix (fix urutan _delete_links POX halosaur)${NC}"
 echo -e "               ${GREEN}openflow.spanning_tree --no-flood --hold-down${NC}"
 echo -e "               ${GREEN}forwarding.l2_learning${NC}"
 echo -e " Biarkan terminal ini tetap terbuka selama simulasi Mininet berjalan."
 echo -e " Tekan ${YELLOW}Ctrl+C${NC} untuk menghentikan controller setelah selesai."
 echo -e "${BLUE}======================================================================${NC}\n"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POX_BIN="$(command -v pox)"
 
-exec sudo "${POX_BIN}" \
+exec sudo env PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:${PYTHONPATH}}" "${POX_BIN}" \
     log.level --INFO \
     openflow.discovery --eat-early-packets \
+    pox_stp_fix \
     openflow.spanning_tree --no-flood --hold-down \
     forwarding.l2_learning

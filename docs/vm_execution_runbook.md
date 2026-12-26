@@ -47,11 +47,13 @@ Siapkan **3 tab/jendela terminal** di dalam folder `TUBES-SDN-Kel2-23-GAB-02` (d
 
 **Metode Utama (Recommended — Manual Terminal):**
 ```bash
-sudo pox log.level --INFO \
+sudo env PYTHONPATH=controller pox log.level --INFO \
   openflow.discovery --eat-early-packets \
+  pox_stp_fix \
   openflow.spanning_tree --no-flood --hold-down \
   forwarding.l2_learning
 ```
+*(Modul `pox_stp_fix` hanya ~15 baris untuk memperbaiki bug urutan `_delete_links()` di POX `halosaur` agar failover STP Skenario 3 berjalan deterministik.)*
 
 **Alternatif Cepat (Via Skrip):**
 ```bash
