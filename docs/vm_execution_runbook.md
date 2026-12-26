@@ -183,13 +183,36 @@ Sebelum Anggota 3 mengambil data penuh 3× run (`iperf3` TCP untuk **Throughput*
 
 ---
 
-## Tahap 3B — Pengambilan Data Mentah QoS (3 Skenario × Min. 3× Run)
+## Tahap 3B — Pengambilan Data Mentah QoS (4 Metrik × 3 Skenario × Min. 3× Run)
 
 Pastikan **Terminal 1 tetap menjalankan POX (`sudo bash controller/start_pox_stp.sh`)**, sedangkan Terminal 2 sebelumnya sudah di-`exit` (bila perlu bersihkan sisa switch: `sudo mn -c`).
 
-> **Catatan Pembaruan**: Skrip otomasi lama `scripts/run_qos_tests.py` telah diarsipkan ke `.archive/advanced_optional/run_qos_tests.py` karena pengambilan data resmi Kelompok 2 (`2026-12-21`) dilakukan secara **manual langsung di CLI `mininet>`** (lebih stabil dan mudah didokumentasikan pada screenshot laporan).
+### 1. Metode Otomatis Terpadu (`scripts/run_qos_tests.py`) — Bisa Per Metrik atau Semua Sekaligus
+Skrip terpadu `scripts/run_qos_tests.py` mendukung pengambilan data **per metrik** (tanpa menimpa log metrik lain yang sudah ada) maupun **semuanya sekaligus**, serta mendukung filter `--scenario`:
 
-### 1. Metode Utama (Recommended) — Manual Lengkap di `mininet>` (3 Skenario × 3 Run dengan `| tee`)
+```bash
+# A. Ambil KHUSUS Delay (ping) untuk Skenario 1, 2, 3 (~2–3 menit, tidak menimpa 18 log iperf3 lama):
+sudo python3 scripts/run_qos_tests.py --metric delay
+
+# B. Ambil KHUSUS Throughput TCP (iperf3):
+sudo python3 scripts/run_qos_tests.py --metric tcp
+
+# C. Ambil KHUSUS Jitter & Packet Loss UDP (iperf3 -u -b 50M):
+sudo python3 scripts/run_qos_tests.py --metric udp
+
+# D. Ambil SEMUA 4 Metrik sekaligus (Delay + TCP + UDP × 3 Skenario × 3 Run):
+sudo python3 scripts/run_qos_tests.py --metric all --runs 3 --duration 15 --udp-bw 50M --bg-bw 25M
+
+# E. Contoh jalankan 1 skenario saja (baseline | bg_traffic | link_failure):
+sudo python3 scripts/run_qos_tests.py --metric delay --scenario bg_traffic
+```
+
+- **Keamanan File & Output Layar**:
+  - Setiap run mencetak ringkasan hasil (`RTT_avg`, `One-Way Delay = RTT/2`, atau baris `receiver` `iperf3`) langsung di layar agar siap di-screenshot.
+  - Skrip otomatis mengembalikan kepemilikan file (`chown` ke user pemanggil, mode `0644`) dan tidak menimpa `results/raw/pingall_verify.txt` yang sudah berstatus `PASS` saat menjalankan mode per-metrik.
+  - Pada Skenario 2 (`bg_traffic`), beban latar default adalah **`--bg-bw 25M`** per aliran (`h2 → h6` & `h3 → h4`, total `50 Mbps`) agar aman dari *LLDP timeout* POX.
+
+### 2. Metode Manual Lengkap di `mininet>` — `iperf3` (3 Skenario × 3 Run dengan `| tee`)
 Saat menjalankan `sudo python3 topology/custom_topo.py` (pastikan POX di Terminal 1 aktif dan `pingall` sudah `0% dropped`), setiap perintah di bawah dapat memakai `| tee results/raw/...` supaya outputnya **tetap tampil di layar** (bisa di-screenshot) **sekaligus tersimpan otomatis** dengan format nama file yang langsung bisa dibaca `scripts/parse_qos.py` & `scripts/plot_qos.py` (`{baseline,bg_traffic,link_failure}_iperf_{tcp,udp}_run{1..3}.txt`).
 
 #### Persiapan Awal di `mininet>` (Sekali Saja)
@@ -274,22 +297,82 @@ mininet> h1 iperf3 -c 10.0.0.5 -t 15 | tee results/raw/link_failure_iperf_tcp_ru
 mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_iperf_udp_run3.txt
 ```
 
-*(Setelah ke-18 file terkumpul, keluar dari Mininet dengan `mininet> exit` dan hentikan POX dengan `Ctrl+C` di Terminal 1 sebelum melanjutkan ke Tahap 4).*
+*(Setelah ke-18 file `iperf3` terkumpul, Anda bisa lanjut ke Tahap 3C di bawah jika ingin mengambil Delay secara manual di sesi yang sama, atau keluar dari Mininet dengan `mininet> exit` dan hentikan POX dengan `Ctrl+C` di Terminal 1 sebelum masuk ke Tahap 4).*
 
 ---
 
-## Tahap 4 — Olah Data Rata-Rata (`Tabel III`) & Grafik 300 DPI
+## Tahap 3C — Pengambilan Data Delay Manual di `mininet>` (`ping`, 3 Skenario × 3 Run)
 
-Setelah seluruh 18 file log mentah di `results/raw/` terkumpul:
+> **Tips Cepat**: Jika ingin cara otomatis tanpa mengetik satu per satu (dan tanpa mengulang 18 tes `iperf3`), cukup jalankan **1 perintah** dari Tahap 3B di atas: `sudo python3 scripts/run_qos_tests.py --metric delay`. Gunakan blok manual di bawah hanya jika Anda ingin menjalankan `ping` langsung dari prompt `mininet>`.
+
+Parameter baku: `h1 ping -c 20 -i 0.2 10.0.0.5` (20 paket ICMP, interval `0,2 s` ≈ `4 s` per run → 60 sampel/skenario). Format nama file `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt` langsung dibaca oleh `scripts/parse_qos.py` (`One-Way Delay = RTT_avg / 2`).
+
+#### Persiapan Awal di `mininet>` (Sekali Saja)
+Pastikan POX di Terminal 1 aktif dan `mininet> pingall` sudah `0% dropped`:
+```text
+mininet> h1 mkdir -p results/raw
+mininet> h6 iperf3 -s -D
+mininet> h4 iperf3 -s -D
+```
+
+#### Skenario 1 — Baseline Delay (`h1 → h5`, Tanpa Beban Latar)
+```text
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run1.txt
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run2.txt
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run3.txt
+```
+
+#### Skenario 2 — Background Traffic Delay (`h1 → h5` + Paralel `h2 → h6` & `h3 → h4` `-b 25M`)
+Jalankan ulang pasangan `h2` & `h3` sebelum setiap run `ping` (tunggu ~5 detik antar-run agar beban latar 12 detik selesai tuntas):
+```text
+# Run 1
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run1.txt
+
+# (Tunggu ~5 detik, lalu Run 2)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run2.txt
+
+# (Tunggu ~5 detik, lalu Run 3)
+mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run3.txt
+```
+
+#### Skenario 3 — Link Failure Delay (`link s5 s1 down`, Jalur Cadangan via `s2`)
+1. Putus link `s5–s1`, tunggu **~32 detik**, bersihkan cache ARP, dan pastikan `ping -c 4` sudah `0% packet loss`:
+```text
+mininet> link s5 s1 down
+# (Tunggu ~32 detik agar timeout flow lama & STP failover stabil)
+mininet> h1 ip neigh flush all
+mininet> h5 ip neigh flush all
+mininet> h1 ping -c 4 10.0.0.5
+```
+2. Setelah balasan masuk `0% packet loss`, jalankan **3× run** `ping`:
+```text
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run1.txt
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run2.txt
+mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run3.txt
+```
+
+*(Setelah ke-9 file `ping` terkumpul, keluar dari Mininet dengan `mininet> exit` dan hentikan POX dengan `Ctrl+C` di Terminal 1 sebelum melanjutkan ke Tahap 4).*
+
+---
+
+## Tahap 4 — Olah Data Rata-Rata (`Tabel III`) & 4 Grafik 300 DPI
+
+Setelah seluruh 18 file log `iperf3` dan 9 file log `ping` di `results/raw/` terkumpul:
 ```bash
 sudo chown -R "$USER:$USER" results/
 python3 scripts/parse_qos.py
 python3 scripts/plot_qos.py
 ```
-- **Output yang dihasilkan** *(tetap 3 metrik utama tanpa kolom Delay)*:
-  - `results/processed/rekap_qos.csv`
-  - `report/tabel-3-qos.md` (rata-rata Throughput TCP, Packet Loss UDP, Jitter UDP + klasifikasi **ETSI TIPHON** + catatan status arsip `ping`)
-  - `results/processed/grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png` (300 DPI)
+- **Output yang dihasilkan** *(4 metrik QoS lengkap: Delay, Throughput, Packet Loss, Jitter)*:
+  - `results/processed/rekap_qos.csv` (memuat `delay_ms`, `rtt_avg_ms`, `throughput_mbps`, `packet_loss_pct`, `jitter_ms`, serta klasifikasi **ETSI TIPHON** & **ITU-T G.114**)
+  - `report/tabel-3-qos.md` (rata-rata Delay One-Way, Throughput TCP, Packet Loss UDP, Jitter UDP + klasifikasi **ETSI TIPHON** & **ITU-T G.114**)
+  - `results/processed/grafik_delay.png`, `grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png` (4 grafik 300 DPI; `grafik_delay.png` otomatis dibuat bila 9 log `*_ping_run1..3.txt` sudah tersedia)
 
 ---
 
@@ -305,9 +388,9 @@ Setelah seluruh file bukti di VM selesai diambil:
    - `results/raw/flow_table.txt` *(disarankan — untuk Lampiran & analisis Bab IV.A)*
    - `results/raw/openflow_capture.pcapng` *(hasil Wireshark GUI; atau `.pcap` bila via `tshark`)*
    - `results/raw/stp_failover_verify.txt` *(opsional — jika disimpan pada Tahap 3)*
-   - `results/raw/pingall_verify.txt` & `*_ping_run1..3.txt` *(10 file arsip `ping` dari Tahap 3B)*
+   - `results/raw/pingall_verify.txt` & `baseline_ping_run1..3.txt`, `bg_traffic_ping_run1..3.txt`, `link_failure_ping_run1..3.txt` *(1 bukti `pingall` + 9 log Delay `ping` dari Tahap 3B/3C)*
    - `results/raw/baseline_iperf_{tcp,udp}_run1..3.txt`, `bg_traffic_iperf_{tcp,udp}_run1..3.txt`, `link_failure_iperf_{tcp,udp}_run1..3.txt` *(18 log `iperf3` utama dari Tahap 3B)*
-   - `results/processed/rekap_qos.csv` & `grafik_*.png`, serta `report/tabel-3-qos.md` *(dari Tahap 4)*
+   - `results/processed/rekap_qos.csv` & 4 grafik (`grafik_delay.png`, `grafik_throughput.png`, `grafik_packet_loss.png`, `grafik_jitter.png`), serta `report/tabel-3-qos.md` *(dari Tahap 4)*
 3. Push kembali ke GitHub dari terminal VM:
    ```bash
    # Pastikan seluruh file capture/log yang dibuat lewat sudo bisa dibaca & di-commit user biasa:

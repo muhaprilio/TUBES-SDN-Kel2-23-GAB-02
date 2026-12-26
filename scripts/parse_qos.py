@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Parser log mentah iperf3 (results/raw/) menjadi rekap_qos.csv & Tabel III.
+"""Parser log mentah ping & iperf3 (results/raw/) menjadi rekap_qos.csv & Tabel III.
 
-Menghitung rata-rata dari minimal 3 pengulangan per skenario untuk 3 metrik QoS:
+Menghitung rata-rata dari minimal 3 pengulangan per skenario untuk 4 metrik QoS:
+  - Delay One-Way (ms)     [ping RTT_avg / 2 pada jalur simetris Leaf-Spine 4x3]
   - Throughput TCP (Mbps)  [Persamaan (1): D / t pada sisi receiver]
   - Packet Loss UDP (%)    [Persamaan (2): (Pk - Pt) / Pk * 100% pada sisi receiver]
   - Jitter UDP (ms)        [Variasi delay antarpaket pada sisi receiver]
-Lalu mengevaluasi Jitter dan Packet Loss berdasarkan standar ETSI TS 101 329-5 (TIPHON).
+Lalu mengevaluasi Delay, Jitter, dan Packet Loss berdasarkan standar
+ETSI TS 101 329-5 (TIPHON) serta ITU-T G.114 (Delay).
 
 Pemakaian:
   python3 scripts/parse_qos.py
@@ -30,6 +32,11 @@ SCENARIOS = [
 BITRATE_RE = re.compile(r'(\d+(?:\.\d+)?)\s+(bits|Kbits|Mbits|Gbits)/sec')
 UDP_STATS_RE = re.compile(
     r'(\d+(?:\.\d+)?)\s+ms\s+(-?\d+)/(\d+)\s+\(([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|nan)%\)',
+    re.IGNORECASE,
+)
+RTT_RE = re.compile(
+    r'(?:rtt|round-trip)\s+min/avg/max/(?:mdev|stddev)\s*=\s*'
+    r'([0-9.]+)/([0-9.]+)/([0-9.]+)/([0-9.]+)\s*ms',
     re.IGNORECASE,
 )
 
@@ -79,6 +86,40 @@ def parse_udp_log(path):
     return jitter_ms, loss_pct
 
 
+def parse_ping_log(path):
+    """Ekstrak (rtt_avg_ms, delay_ms) dari log ping; One-Way Delay = RTT_avg / 2."""
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    if '100% packet loss' in text:
+        raise ValueError(f'Log ping mengalami 100% packet loss pada {path}')
+    m = RTT_RE.search(text)
+    if not m:
+        raise ValueError(f'Baris statistik RTT ping tidak ditemukan pada {path}')
+    rtt_avg_ms = float(m.group(2))
+    delay_ms = rtt_avg_ms / 2.0
+    return rtt_avg_ms, delay_ms
+
+
+def tiphon_delay_grade(delay_ms):
+    """Klasifikasi One-Way Delay menurut ETSI TS 101 329-5 (TIPHON)."""
+    if delay_ms < 150.0:
+        return 'Sangat Bagus (< 150 ms)'
+    if delay_ms <= 300.0:
+        return 'Bagus (150–300 ms)'
+    if delay_ms <= 450.0:
+        return 'Sedang (300–450 ms)'
+    return 'Buruk (> 450 ms)'
+
+
+def itut_delay_grade(delay_ms):
+    """Klasifikasi One-Way Delay menurut ITU-T G.114."""
+    if delay_ms <= 150.0:
+        return 'Sangat Baik (≤ 150 ms)'
+    if delay_ms <= 400.0:
+        return 'Dapat Diterima (≤ 400 ms)'
+    return 'Tidak Dapat Diterima (> 400 ms)'
+
+
 def tiphon_jitter_grade(jitter_ms):
     """Klasifikasi Jitter menurut ETSI TS 101 329-5 (TIPHON)."""
     if jitter_ms <= 0.0:
@@ -120,6 +161,20 @@ def discover_runs(scenario, mode, raw_dir=None):
         raise FileNotFoundError(
             f'Log {scenario} ({mode}) di results/raw/ baru ditemukan {len(found)} file; minimal 3 run wajib tersedia.'
         )
+    return found
+
+
+def discover_ping_runs(scenario, raw_dir=None):
+    """Temukan file log ping terurut (run1..runN); non-blocking jika belum lengkap (< 3 run)."""
+    target_dir = RAW_DIR if raw_dir is None else raw_dir
+    pattern = re.compile(rf'^{re.escape(scenario)}_ping_run(\d+)\.txt$')
+    found = []
+    if os.path.isdir(target_dir):
+        for fname in os.listdir(target_dir):
+            m = pattern.match(fname)
+            if m:
+                found.append((int(m.group(1)), os.path.join(target_dir, fname)))
+    found.sort(key=lambda item: item[0])
     return found
 
 
@@ -170,6 +225,7 @@ def main():
 
     summary_rows = []
     audit_notes = []
+    missing_ping = []
 
     try:
         for sc_key, sc_label in SCENARIOS:
@@ -193,12 +249,37 @@ def main():
             avg_loss = sum(losses) / len(losses)
             avg_jitter = sum(jitters) / len(jitters)
 
+            ping_runs = discover_ping_runs(sc_key)
+            if len(ping_runs) >= 3:
+                ping_vals = [parse_ping_log(p) for _, p in ping_runs]
+                avg_rtt = sum(v[0] for v in ping_vals) / len(ping_vals)
+                avg_delay = sum(v[1] for v in ping_vals) / len(ping_vals)
+                delay_str = f'{avg_delay:.3f}'
+                rtt_str = f'{avg_rtt:.3f}'
+                delay_tiphon = tiphon_delay_grade(avg_delay)
+                delay_itut = itut_delay_grade(avg_delay)
+                ping_detail = '; '.join(
+                    f'Run {idx}: Delay={dl:.3f} ms (RTT={rt:.3f} ms)'
+                    for (idx, _), (rt, dl) in zip(ping_runs, ping_vals)
+                )
+            else:
+                delay_str = ''
+                rtt_str = ''
+                delay_tiphon = ''
+                delay_itut = ''
+                ping_detail = f'Belum lengkap ({len(ping_runs)}/3 file ping)'
+                missing_ping.append((sc_key, len(ping_runs)))
+
             summary_rows.append({
                 'skenario_kode': sc_key,
                 'skenario': sc_label,
+                'delay_ms': delay_str,
+                'rtt_avg_ms': rtt_str,
                 'throughput_mbps': f'{avg_tput:.2f}',
                 'packet_loss_pct': f'{avg_loss:.3f}',
                 'jitter_ms': f'{avg_jitter:.3f}',
+                'kategori_delay_tiphon': delay_tiphon,
+                'kategori_delay_itut': delay_itut,
                 'kategori_loss_tiphon': tiphon_loss_grade(avg_loss),
                 'kategori_jitter_tiphon': tiphon_jitter_grade(avg_jitter),
                 'jumlah_run': len(tputs),
@@ -208,7 +289,7 @@ def main():
                 f'Run {idx}: Tput={tp:.2f} Mbps, Loss={ls:.3f}%, Jitter={jt:.3f} ms'
                 for (idx, _), tp, (jt, ls) in zip(tcp_runs, tputs, udp_vals)
             )
-            audit_notes.append(f'- **{sc_label}**: {run_detail}')
+            audit_notes.append(f'- **{sc_label}**: {run_detail} | **Ping**: {ping_detail}')
     except (FileNotFoundError, ValueError) as exc:
         print(f'[STOP] {exc}', file=sys.stderr)
         sys.exit(1)
@@ -224,12 +305,18 @@ def main():
         '',
         'Dihitung otomatis oleh `scripts/parse_qos.py` langsung dari log mentah di `results/raw/`.',
         '',
-        '| Skenario | Throughput (Mbps) | Packet loss (%) | Jitter (ms) | Kategori TIPHON (Loss / Jitter) |',
-        '| :--- | :---: | :---: | :---: | :--- |',
+        '> **Catatan Delay**: Kolom `Delay (ms)` menggunakan *One-Way Delay* (`RTT_avg / 2`) pada jalur simetris Leaf-Spine 4×3 agar sejalan dengan ambang standar **ETSI TS 101 329-5 (TIPHON)** dan **ITU-T G.114**. Nilai `rtt_avg_ms` tercatat lengkap di `results/processed/rekap_qos.csv` dan rincian audit per-run di bawah.',
+        '',
+        '| Skenario | Delay (ms) | Throughput (Mbps) | Packet loss (%) | Jitter (ms) | Kategori TIPHON (Delay / Loss / Jitter) | Kategori ITU-T G.114 (Delay) |',
+        '| :--- | :---: | :---: | :---: | :---: | :--- | :--- |',
     ]
     for r in summary_rows:
+        d_cell = r['delay_ms'] if r['delay_ms'] else '-'
+        d_tiphon = r['kategori_delay_tiphon'] if r['kategori_delay_tiphon'] else '-'
+        d_itut = r['kategori_delay_itut'] if r['kategori_delay_itut'] else '-'
         md_lines.append(
-            f"| {r['skenario']} | {r['throughput_mbps']} | {r['packet_loss_pct']} | {r['jitter_ms']} | {r['kategori_loss_tiphon']} / {r['kategori_jitter_tiphon']} |"
+            f"| {r['skenario']} | {d_cell} | {r['throughput_mbps']} | {r['packet_loss_pct']} | {r['jitter_ms']} "
+            f"| {d_tiphon} / {r['kategori_loss_tiphon']} / {r['kategori_jitter_tiphon']} | {d_itut} |"
         )
     md_lines.extend(['', '## Ringkasan Audit Per-Run (`results/raw/`)', ''] + audit_notes)
 
@@ -237,13 +324,13 @@ def main():
     ping_detail = ', '.join(f'{k}={v} file valid' for k, v in ping_counts.items())
     md_lines.extend([
         '',
-        '## Status Arsip Data Mentah `ping` (Pendukung Slide 5 — Non-Tabel III)',
+        '## Status Log Data Mentah `ping` (`results/raw/*_ping_run*.txt`)',
         '',
         f"- `results/raw/pingall_verify.txt`: {'Tersedia (PASS)' if has_pingall else 'Belum ditemukan / belum PASS'}",
-        f'- Arsip `<skenario>_ping_run*.txt`: {total_ping} file valid ({ping_detail})',
+        f'- Log `<skenario>_ping_run*.txt`: {total_ping} file valid ({ping_detail})',
     ])
     if invalid_pings:
-        md_lines.append(f"- Peringatan file arsip `ping` tidak utuh / 100% loss: `{', '.join(invalid_pings)}`")
+        md_lines.append(f"- Peringatan file `ping` tidak utuh / 100% loss: `{', '.join(invalid_pings)}`")
 
     with open(REPORT_TABEL3, 'w', encoding='utf-8') as f:
         f.write('\n'.join(md_lines) + '\n')
@@ -251,11 +338,17 @@ def main():
     print(f'[OK] Rekap CSV tersimpan di: {os.path.relpath(csv_path, REPO_ROOT)}')
     print(f'[OK] Tabel III tersimpan di: {os.path.relpath(REPORT_TABEL3, REPO_ROOT)}')
     print(
-        f"[INFO] Arsip ping (non-blocking): pingall_verify={'OK' if has_pingall else 'TIDAK ADA'}, "
+        f"[INFO] Log ping: pingall_verify={'OK' if has_pingall else 'TIDAK ADA'}, "
         f'log per-skenario={total_ping} file valid ({ping_detail})'
     )
+    if missing_ping:
+        miss_txt = ', '.join(f'{sc}={cnt}/3' for sc, cnt in missing_ping)
+        print(
+            f'[INFO] Data Delay belum lengkap ({miss_txt}). '
+            'Jalankan di VM: sudo python3 scripts/run_qos_tests.py --metric delay'
+        )
     if invalid_pings:
-        print(f"[WARN] Ditemukan file arsip ping tidak valid: {', '.join(invalid_pings)}", file=sys.stderr)
+        print(f"[WARN] Ditemukan file ping tidak valid: {', '.join(invalid_pings)}", file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -39,9 +39,9 @@ SDN TUBES/
    - Tampilkan isi flow table menggunakan `ovs-ofctl dump-flows <switch>`.
 3. **Pengukuran Parameter QoS**
    - Host berperan sebagai **server** dan **client**.
-   - **Throughput (TCP)**, **Jitter (UDP)**, dan **Packet Loss (UDP)**: diukur dengan **`iperf3`** (`iperf3` TCP dan `iperf3 -u` UDP), dilengkapi analisis paket kontrol OpenFlow 1.0 menggunakan **Wireshark** (`pingall` digunakan khusus untuk uji konektivitas 0% dropped).
+   - **Delay (*One-Way* = `RTT_avg / 2`)**: diukur dengan **`ping`** (`ping -c 20 -i 0.2`), sedangkan **Throughput (TCP)**, **Jitter (UDP)**, dan **Packet Loss (UDP)** diukur dengan **`iperf3`** (`iperf3` TCP dan `iperf3 -u` UDP) melalui skrip terpadu `scripts/run_qos_tests.py` (`--metric delay|tcp|udp|all`) atau manual di `mininet>`, dilengkapi analisis paket kontrol OpenFlow 1.0 menggunakan **Wireshark** (`pingall` digunakan untuk uji konektivitas `0% dropped`).
    - Setiap skenario diulang **minimal 3 kali**, lalu dihitung nilai **rata-ratanya**.
-   - Disajikan dalam bentuk **tabel, 3 grafik (Throughput, Jitter, Packet Loss), dan analisis** berbasis standar **ETSI TS 101 329-5 (TIPHON)**.
+   - Disajikan dalam bentuk **tabel, 4 grafik 300 DPI (Delay, Throughput, Packet Loss, Jitter), dan analisis** berbasis standar **ITU-T G.114** dan **ETSI TS 101 329-5 (TIPHON)**.
 4. **Skenario Pengujian yang Direncanakan**
    - **Skenario 1 (Baseline / Normal)**: 1 client – 1 server tanpa beban tambahan.
    - **Skenario 2 (Background Traffic / Multi-Client)**: Penambahan client atau beban trafik latar untuk menguji dampak kepadatan trafik terhadap QoS.
@@ -81,8 +81,9 @@ cat results/raw/vm_env_info.txt
 - [x] Jalankan POX Controller (`controller/`) dengan dukungan OpenFlow 1.0 + Spanning Tree (`sudo pox log.level --INFO openflow.discovery --eat-early-packets openflow.spanning_tree --no-flood --hold-down forwarding.l2_learning`).
 - [x] Jalankan `pingall` dan simpan screenshot ke `diagrams/` (`diagrams/pingall.png`, `results/raw/pingall_verify.txt`).
 - [x] Jalankan `sudo ovs-ofctl -O OpenFlow10 dump-flows s5` (dan `s1`) lalu simpan hasil/screenshot ke `diagrams/` (`diagrams/dump_flows.png`).
-- [x] Jalankan pengukuran QoS untuk Skenario 1, 2 (`-b 25M`), dan 3 (masing-masing **3× pengulangan**), simpan log mentah ke `results/raw/` (18 log `iperf3` + `openflow_capture.pcapng` + 19 screenshot di `diagrams/qos/`).
-- [x] Hitung rata-rata dan buat grafik per parameter QoS ke `results/processed/` (`rekap_qos.csv`, `report/tabel-3-qos.md`, & 3 grafik 300 DPI).
+- [x] Jalankan pengukuran QoS `iperf3` untuk Skenario 1, 2 (`-b 25M`), dan 3 (masing-masing **3× pengulangan**), simpan log mentah ke `results/raw/` (18 log `iperf3` + `openflow_capture.pcapng` + 19 screenshot di `diagrams/qos/`).
+- [ ] Jalankan pengukuran **Delay (`ping`)** untuk Skenario 1, 2 (`-b 25M`), dan 3 via `sudo python3 scripts/run_qos_tests.py --metric delay` (atau manual `mininet>` Tahap 3C), simpan 9 log `*_ping_run1..3.txt` ke `results/raw/`.
+- [x] Hitung rata-rata dan buat grafik per parameter QoS ke `results/processed/` (`rekap_qos.csv`, `report/tabel-3-qos.md`, & grafik 300 DPI; jalankan ulang `parse_qos.py` & `plot_qos.py` setelah 9 log `ping` masuk untuk menghasilkan `grafik_delay.png`).
 
 ### Fase 4 — Penulisan Paper Konferensi (6–8 Halaman)
 - [ ] Gunakan `references/template laporan/Template Laporan Tugas Besar SDN GANJIL 2627.docx`.
@@ -101,5 +102,5 @@ cat results/raw/vm_env_info.txt
 - [ ] Arsip `TUBES_SDN_Kel<nomor>_<kode kelas>.zip` berisi:
   - [ ] Skrip topologi Mininet (`topology/*.py`)
   - [ ] Skrip/konfigurasi controller (`controller/*.py`)
-  - [ ] Data mentah `iperf3` (TCP/UDP) dan packet capture Wireshark (`results/raw/*`)
+  - [ ] Data mentah `ping` (Delay), `iperf3` (TCP/UDP), dan packet capture Wireshark (`results/raw/*`)
   - [ ] Diagram & screenshot `pingall` / `ovs-ofctl dump-flows` (`diagrams/*`)
