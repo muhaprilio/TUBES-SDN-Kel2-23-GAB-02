@@ -210,24 +210,30 @@ def stop_all_iperf(active_servers):
     )
 
 
-def wait_for_pair_recovery(all_hosts, src_host, dst_ip, max_attempts=6, wait_sec=5):
-    """Flush ARP agar memicu Broadcast ARP di pohon STP baru, lalu pastikan ping 0% loss."""
+def wait_for_pair_recovery(all_hosts, src_host, dst_host, dst_ip, src_ip='10.0.0.1', max_attempts=6, wait_sec=6):
+    """Flush ARP + warm-up dua arah (h1<->h5) agar macToPort POX diperbarui, lalu verifikasi ping 0% loss."""
     for attempt in range(1, max_attempts + 1):
         for host in all_hosts:
             host.cmd('ip neigh flush all >/dev/null 2>&1 || true')
-        out = src_host.cmd(f'LC_ALL=C ping -c 3 -W 1 {dst_ip}')
+        # Warm-up dua arah agar Broadcast ARP memperbarui macToPort pada seluruh switch jalur cadangan
+        src_host.cmd(f'LC_ALL=C ping -c 2 -W 2 {dst_ip} >/dev/null 2>&1 || true')
+        dst_host.cmd(f'LC_ALL=C ping -c 2 -W 2 {src_ip} >/dev/null 2>&1 || true')
+        time.sleep(1)
+
+        # Verifikasi bersih TANPA flush ARP ulang agar paket pertama tidak terbuang saat resolusi ARP
+        out = src_host.cmd(f'LC_ALL=C ping -c 3 -W 2 {dst_ip}')
         if ' 0% packet loss' in out:
             print(
                 f'[OK] Jalur failover {src_host.name} -> {dst_ip} pulih 0% loss '
                 f'(percobaan {attempt}/{max_attempts}).'
             )
             return True
-        pause = max(wait_sec, 11) if attempt >= 2 else wait_sec
+        summary = next((ln.strip() for ln in out.splitlines() if 'packets transmitted' in ln), out.strip())
         print(
             f'[WAIT] Failover {src_host.name} -> {dst_ip} belum pulih penuh '
-            f'(percobaan {attempt}/{max_attempts}), menunggu {pause}s...'
+            f'(percobaan {attempt}/{max_attempts}: {summary}), menunggu {wait_sec}s...'
         )
-        time.sleep(pause)
+        time.sleep(wait_sec)
     raise RuntimeError(
         f'Failover STP {src_host.name} -> {dst_ip} gagal pulih setelah link s5 s1 down.'
     )
@@ -387,7 +393,7 @@ def execute_scenario(net, scenario, modes, runs, duration, udp_bw, bg_bw, cooldo
         net.configLinkStatus('s5', 's1', 'down')
         print('[WAIT] Menunggu 32 detik agar hard_timeout flow lama (30s) habis & STP POX stabil...')
         time.sleep(32)
-        wait_for_pair_recovery(all_hosts, h1, srv_ip)
+        wait_for_pair_recovery(all_hosts, h1, h5, srv_ip, src_ip='10.0.0.1')
 
     if server_specs:
         subprocess.run(
