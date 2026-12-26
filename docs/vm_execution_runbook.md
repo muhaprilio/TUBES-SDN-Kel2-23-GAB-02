@@ -305,7 +305,7 @@ mininet> h1 iperf3 -c 10.0.0.5 -u -b 50M -t 15 | tee results/raw/link_failure_ip
 
 > **Tips Cepat**: Jika ingin cara otomatis tanpa mengetik satu per satu (dan tanpa mengulang 18 tes `iperf3`), cukup jalankan **1 perintah** dari Tahap 3B di atas: `sudo python3 scripts/run_qos_tests.py --metric delay`. Gunakan blok manual di bawah hanya jika Anda ingin menjalankan `ping` langsung dari prompt `mininet>`.
 
-Parameter baku: `h1 ping -c 20 -i 0.2 10.0.0.5` (20 paket ICMP, interval `0,2 s` ≈ `4 s` per run → 60 sampel/skenario). Format nama file `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt` langsung dibaca oleh `scripts/parse_qos.py` (`One-Way Delay = RTT_avg / 2`).
+Parameter baku: `h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5` (20 paket ICMP, interval `0,2 s` ≈ `4 s` per run → 60 sampel/skenario; prefiks `LC_ALL=C` mencegah error `ping: bad timing interval: 0.2` pada VM Ubuntu berbahasa Indonesia). Format nama file `results/raw/{baseline,bg_traffic,link_failure}_ping_run{1..3}.txt` langsung dibaca oleh `scripts/parse_qos.py` (`One-Way Delay = RTT_avg / 2`).
 
 #### Persiapan Awal di `mininet>` (Sekali Saja)
 Pastikan POX di Terminal 1 aktif dan `mininet> pingall` sudah `0% dropped`:
@@ -317,9 +317,9 @@ mininet> h4 iperf3 -s -D
 
 #### Skenario 1 — Baseline Delay (`h1 → h5`, Tanpa Beban Latar)
 ```text
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run1.txt
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run2.txt
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run3.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run1.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run2.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/baseline_ping_run3.txt
 ```
 
 #### Skenario 2 — Background Traffic Delay (`h1 → h5` + Paralel `h2 → h6` & `h3 → h4` `-b 25M`)
@@ -328,17 +328,17 @@ Jalankan ulang pasangan `h2` & `h3` sebelum setiap run `ping` (tunggu ~5 detik a
 # Run 1
 mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
 mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run1.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run1.txt
 
 # (Tunggu ~5 detik, lalu Run 2)
 mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
 mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run2.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run2.txt
 
 # (Tunggu ~5 detik, lalu Run 3)
 mininet> h2 iperf3 -c 10.0.0.6 -u -b 25M -t 12 >/dev/null 2>&1 &
 mininet> h3 iperf3 -c 10.0.0.4 -u -b 25M -t 12 >/dev/null 2>&1 &
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run3.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/bg_traffic_ping_run3.txt
 ```
 
 #### Skenario 3 — Link Failure Delay (`link s5 s1 down`, Jalur Cadangan via `s2`)
@@ -348,13 +348,13 @@ mininet> link s5 s1 down
 # (Tunggu ~32 detik agar timeout flow lama & STP failover stabil)
 mininet> h1 ip neigh flush all
 mininet> h5 ip neigh flush all
-mininet> h1 ping -c 4 10.0.0.5
+mininet> h1 LC_ALL=C ping -c 4 10.0.0.5
 ```
 2. Setelah balasan masuk `0% packet loss`, jalankan **3× run** `ping`:
 ```text
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run1.txt
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run2.txt
-mininet> h1 ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run3.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run1.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run2.txt
+mininet> h1 LC_ALL=C ping -c 20 -i 0.2 10.0.0.5 | tee results/raw/link_failure_ping_run3.txt
 ```
 
 *(Setelah ke-9 file `ping` terkumpul, keluar dari Mininet dengan `mininet> exit` dan hentikan POX dengan `Ctrl+C` di Terminal 1 sebelum melanjutkan ke Tahap 4).*

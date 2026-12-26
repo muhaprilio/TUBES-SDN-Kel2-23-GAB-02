@@ -215,7 +215,7 @@ def wait_for_pair_recovery(all_hosts, src_host, dst_ip, max_attempts=6, wait_sec
     for attempt in range(1, max_attempts + 1):
         for host in all_hosts:
             host.cmd('ip neigh flush all >/dev/null 2>&1 || true')
-        out = src_host.cmd(f'ping -c 3 -W 1 {dst_ip}')
+        out = src_host.cmd(f'LC_ALL=C ping -c 3 -W 1 {dst_ip}')
         if ' 0% packet loss' in out:
             print(
                 f'[OK] Jalur failover {src_host.name} -> {dst_ip} pulih 0% loss '
@@ -274,7 +274,7 @@ def print_iperf_summary(output):
 
 def run_single_ping(h1, srv_ip, count, interval, out_path, max_retries=2):
     """Jalankan satu kali ping (h1 -> srv_ip), validasi statistik RTT, dan simpan log mentah."""
-    cmd = f'ping -c {count} -i {interval} -W 1 {srv_ip}'
+    cmd = f'LC_ALL=C ping -c {count} -i {interval} -W 1 {srv_ip}'
     output = ''
     for attempt in range(1, max_retries + 1):
         output = h1.cmd(cmd)
